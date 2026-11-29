@@ -30,6 +30,7 @@ import labels.inner_label as inner_label
 import labels.outer_label as outer_label
 import labels.benefite as benefite_label
 import labels.size_tag as size_tag_label
+import labels.hangtag_front as hangtag_front  # Hangtag front variants (Single / 2 Pack)
 import labels.hangtag_pad as hangtag_pad  # Hangtag (Front+Back+Pad) — table theke data
 import labels.care_label as care_label  # Care Label (Front1 + Composition flow + Pad) — table theke data
 import labels.main_size_label as main_size_label  # Main Size Label (Pad auto: Baby/KIDS/OLDER/MEN & WOMEN)
@@ -356,12 +357,17 @@ with st.expander("General Items", expanded=True):
 
     with gi_col2:
         include_hangtag = st.checkbox("Hangtag", key="chk_hangtag", disabled=bool(_missing))
+        hangtag_variant_label = st.selectbox(
+            "Hangtag Front", list(hangtag_front.VARIANTS.values()),
+            key="hangtag_variant", disabled=not include_hangtag, label_visibility="collapsed",
+        )
+        hangtag_variant = next(k for k, v in hangtag_front.VARIANTS.items() if v == hangtag_variant_label)
         if _missing:
             st.caption("Hangtag-er jonno 'Additional Data'-te Department/Product Type ar PLN Price din "
                        f"(ekhono khali: {', '.join(_missing)}).")
     if include_hangtag and not _missing:
         label_options["Hangtag"] = {
-            "generate": lambda rows: hangtag_pad.generate_batch_pdf(rows),
+            "generate": lambda rows, _v=hangtag_variant: hangtag_pad.generate_batch_pdf(rows, variant=_v),
             "template_path": None,
             "template_name": "Hangtag",
             "per_row": True,   # hangtag nijei row-gulo group kore
