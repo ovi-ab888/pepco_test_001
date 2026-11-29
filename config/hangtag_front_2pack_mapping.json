@@ -1,0 +1,141 @@
+{
+  "_note": "2-pack front. Coordinates = PDF points, top-left origin. Prices: x_right = right edge, baseline = text baseline. unit_prices = main price / unit_divisor (done in code), number at x + small suffix.",
+  "dc_code": {
+    "x_right": 125.0,
+    "baseline": 11.49,
+    "fontsize": 8.0,
+    "font": "MyriadProRegular.otf",
+    "color": "black"
+  },
+  "prices": {
+    "EUR": {
+      "x_right": 113.6,
+      "baseline": 91.24,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "BAM": {
+      "x_right": 113.6,
+      "baseline": 121.0,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "PLN": {
+      "x_right": 113.6,
+      "baseline": 150.76,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "RON": {
+      "x_right": 113.6,
+      "baseline": 180.51,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "CZK": {
+      "x_right": 113.6,
+      "baseline": 210.27,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "MKD": {
+      "x_right": 113.6,
+      "baseline": 240.03,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "RSD": {
+      "x_right": 113.6,
+      "baseline": 269.78,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    },
+    "HUF": {
+      "x_right": 113.6,
+      "baseline": 299.54,
+      "fontsize": 21.0,
+      "font": "MyriadProSemibold.otf",
+      "color": "black"
+    }
+  },
+  "unit_divisor": 2,
+  "unit_prices": {
+    "EUR": {
+      "x": 17.28,
+      "baseline": 100.31,
+      "fontsize": 13.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "BAM": {
+      "x": 17.28,
+      "baseline": 130.11,
+      "fontsize": 13.0,
+      "suffix": " KM/kom.",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "PLN": {
+      "x": 17.28,
+      "baseline": 159.91,
+      "fontsize": 13.0,
+      "suffix": " PLN/szt.",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "RON": {
+      "x": 17.28,
+      "baseline": 189.71,
+      "fontsize": 13.0,
+      "suffix": " RON/buc.",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "CZK": {
+      "x": 17.28,
+      "baseline": 219.51,
+      "fontsize": 13.0,
+      "suffix": " CZK/ks",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "MKD": {
+      "x": 17.28,
+      "baseline": 249.31,
+      "fontsize": 13.0,
+      "suffix": " ДЕН/парч.",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "RSD": {
+      "x": 17.28,
+      "baseline": 279.11,
+      "fontsize": 13.0,
+      "suffix": " RSD/kom.",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    },
+    "HUF": {
+      "x": 17.28,
+      "baseline": 308.91,
+      "fontsize": 13.0,
+      "suffix": " HUF/db",
+      "suffix_fontsize": 6.0,
+      "font": "MyriadProRegular.otf",
+      "color": "black"
+    }
+  }
+}
