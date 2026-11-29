@@ -97,7 +97,9 @@
     "front_last_baseline": 160.4,
     "made_in_marker": "Made in Bangladesh",
     "skupljanje_marker": "Skupljanje",
-    "skupljanje_gap_lines": 4
+    "skupljanje_gap_lines": 4,
+    "skupljanje_gap_min_lines": 1,
+    "produced_by_marker": "Produced by"
   },
   "email": {
     "template": "customerpepcoeu",
