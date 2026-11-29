@@ -21,10 +21,13 @@ Text rules
     * An empty line in the text = small vertical gap (blank_height pt),
       NOT a full line. Blank lines at the top of a panel are dropped.
     * "Skupljanje: ..." line is pinned to the BOTTOM of the panel where the
-      care text ends (needs room for a gap above it, else next panel's bottom).
-      "Made in Bangladesh ... Produced by ... addresses" then starts after
-      skupljanje_gap_lines (5) blank lines, i.e. at the top of the next panel,
-      and simply flows on (it may be split over several panels).
+      care text ends; "Made in Bangladesh ... Produced by ... addresses" then
+      starts at the top of the next panel and simply flows on (it may be split
+      over several panels).
+      If the care text fills its panel completely (no room for Skupljanje at the
+      bottom), Skupljanje goes to the TOP of the next panel followed by
+      skupljanje_gap_lines blank lines and then Made in - so no panel is wasted
+      for a single line.
     * The "@ customer@pepco.eu" artwork is always placed in the LAST panel,
       its bottom edge 10 mm above the panel bottom. If the last text line would
       touch it, it goes to a new panel.
@@ -275,6 +278,16 @@ def build_text_panels(pad_cfg: dict, mapping: dict, n_units: int) -> list:
     return panels
 
 
+def _rows_that_fit(page, pad_cfg: dict, mapping: dict) -> int:
+    """How many panel rows really fit on the template page (its height decides)."""
+    ph = mapping["panel_size"][1]
+    oy, py = pad_cfg["origin"][1], pad_cfg["pitch"][1]
+    rows = 1
+    while oy + rows * py + ph <= page.rect.height + 0.5:
+        rows += 1
+    return rows
+
+
 def front1_rects(pad_cfg: dict, mapping: dict) -> list:
     """Rects of the Front side 1 slots (row 1, left to right)."""
     pw, ph = mapping["panel_size"]
@@ -322,13 +335,16 @@ class _Pour:
         self.out[p["name"]].append((y, text))
         self.y, self.pend, self.last_used = y, 0.0, self.idx
 
-    def pin_bottom(self, text, gap_lines=0):
-        """Put `text` on the last allowed baseline of the current panel (next panel
-        if there is no room for a gap above it); then leave `gap_lines` blank lines."""
+    def fits_at_bottom(self):
+        """True if a line pinned to the bottom of the current panel still leaves
+        at least one blank gap above it (i.e. it does not touch the text)."""
         p = self.panels[self.idx]
-        if self.y is not None and self.y + self.pitch + self.blank > p["last_baseline"] + _EPS:
-            self._next_panel()
-            p = self.panels[self.idx]
+        return self.y is None or self.y + self.pitch + self.blank <= p["last_baseline"] + _EPS
+
+    def pin_bottom(self, text, gap_lines=0):
+        """Put `text` on the last allowed baseline of the current panel; then leave
+        `gap_lines` blank lines (check fits_at_bottom() first)."""
+        p = self.panels[self.idx]
         y = p["last_baseline"]
         self.out[p["name"]].append((y, text))
         self.y, self.last_used = y, self.idx
@@ -356,8 +372,20 @@ def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
     skup = _trim_blank(skup_lines)
     tail = _trim_blank(tail_lines)
     if skup and tail:
-        for ln in skup:
-            pour.pin_bottom(ln, gap_lines=comp.get("skupljanje_gap_lines", 5))
+        gap = comp.get("skupljanje_gap_lines", 5)
+        if pour.fits_at_bottom():
+            # normal case: Skupljanje sits at the bottom of the panel where the care
+            # text ends; Made in / Produced by continue in the next panel.
+            for ln in skup:
+                pour.pin_bottom(ln, gap_lines=gap)
+        else:
+            # care text fills its panel completely: do NOT waste a whole panel for one
+            # line. Skupljanje goes to the top of the next panel, then `gap` blank
+            # lines, then Made in / Produced by follow in the same panel.
+            pour._next_panel()
+            for ln in skup:
+                pour.put(ln)
+            pour.pend = gap * pour.pitch
         for ln in tail:
             pour.put(ln)
     else:
@@ -510,6 +538,7 @@ def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts
     pad_doc = fitz.open(_find_template(pad_cfg["template"]))
     page = pad_doc[0]
     comp = mapping["composition"]
+    pad_cfg = dict(pad_cfg, rows=_rows_that_fit(page, pad_cfg, mapping))
     panels = build_text_panels(pad_cfg, mapping, len(group_rows))
 
     care_text, skup_text, tail_text = split_composition(group_rows[0].get("Composition_Care", ""), comp)
