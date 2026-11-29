@@ -1,11 +1,28 @@
 {
+  "product_name": {
+    "bbox": [
+      6.9,
+      32.5,
+      124.3,
+      134.6
+    ],
+    "fontsize": 5.5,
+    "color": "black",
+    "align": "justify",
+    "auto_fit": true,
+    "max_fontsize": 5.5,
+    "min_fontsize": 3.5,
+    "fit_step": 0.1,
+    "font": "ArialRegular.ttf",
+    "bold_font": "ArialBold.ttf"
+  },
   "prices": {
     "EUR": {
       "bbox": [
         73.8,
-        127.97,
+        133.5,
         111.0,
-        157.77
+        163.3
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -14,9 +31,9 @@
     "BAM": {
       "bbox": [
         73.8,
-        150.65,
+        156.5,
         111.0,
-        180.45
+        186.0
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -25,9 +42,9 @@
     "PLN": {
       "bbox": [
         73.8,
-        173.33,
+        180.0,
         111.0,
-        203.13
+        208.6
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -36,9 +53,9 @@
     "RON": {
       "bbox": [
         73.8,
-        196.01,
+        201.0,
         111.0,
-        225.81
+        231.3
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -47,9 +64,9 @@
     "CZK": {
       "bbox": [
         89.0,
-        218.69,
+        224.5,
         111.0,
-        248.49
+        254.0
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -58,9 +75,9 @@
     "MKD": {
       "bbox": [
         78.3,
-        241.37,
+        247.0,
         111.0,
-        271.17
+        276.7
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -69,9 +86,9 @@
     "RSD": {
       "bbox": [
         78.3,
-        264.05,
+        269.0,
         111.0,
-        293.85
+        299.4
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
@@ -80,13 +97,20 @@
     "HUF": {
       "bbox": [
         78.3,
-        286.73,
+        293.0,
         111.0,
-        316.53
+        322.0
       ],
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     }
+  },
+  "dc_code": {
+    "x_right": 125.0,
+    "baseline": 11.49,
+    "fontsize": 8.0,
+    "font": "MyriadProRegular.otf",
+    "color": "black"
   }
 }
