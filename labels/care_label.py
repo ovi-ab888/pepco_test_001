@@ -27,7 +27,9 @@ Text rules
       If the care text fills its panel completely (no room for Skupljanje at the
       bottom), Skupljanje goes to the TOP of the next panel followed by
       skupljanje_gap_lines blank lines and then Made in - so no panel is wasted
-      for a single line.
+      for a single line. The "Produced by/ ... Виробник:" heading paragraph is never
+      split over two panels (if needed the Skupljanje gap is reduced, minimum
+      skupljanje_gap_min_lines, otherwise the heading moves to the next panel).
     * The "@ customer@pepco.eu" artwork is always placed in the LAST panel,
       its bottom edge 10 mm above the panel bottom. If the last text line would
       touch it, it goes to a new panel.
@@ -58,6 +60,7 @@ Repo structure needed:
     (template file names are matched ignoring case, spaces and underscores)
 """
 
+import copy
 import json
 import os
 import re
@@ -311,6 +314,7 @@ class _Pour:
         self.pend = 0.0         # pending blank height before the next line
         self.out = {p["name"]: [] for p in panels}
         self.last_used = -1     # index of the last panel that holds text
+        self.block_idx = None   # panel index where the kept-together block was placed
 
     def _next_panel(self):
         if self.idx + 1 >= len(self.panels):
@@ -335,6 +339,19 @@ class _Pour:
         self.out[p["name"]].append((y, text))
         self.y, self.pend, self.last_used = y, 0.0, self.idx
 
+    def put_block(self, lines):
+        """Place `lines` (no blank lines inside) TOGETHER in one panel: if they do not
+        all fit below the current text, the whole block moves to the next panel."""
+        if not lines:
+            return
+        p = self.panels[self.idx]
+        y0 = p["first_baseline"] if self.y is None else self.y + self.pitch + self.pend
+        if y0 + (len(lines) - 1) * self.pitch > p["last_baseline"] + _EPS:
+            self._next_panel()                      # may raise CareLabelOverflow
+        for ln in lines:
+            self.put(ln)
+        self.block_idx = self.last_used
+
     def fits_at_bottom(self):
         """True if a line pinned to the bottom of the current panel still leaves
         at least one blank gap above it (i.e. it does not touch the text)."""
@@ -355,6 +372,31 @@ class _Pour:
             return None
         lst = self.out[self.panels[self.last_used]["name"]]
         return max(y for y, _ in lst) if lst else None
+
+
+def _split_heading(tail_lines, marker):
+    """Split the tail into (before, heading_block, after). The heading block is the
+    "Produced by/ ... Виробник:" paragraph: from the line starting with `marker` up to
+    and including the first line that ends with ':'. It is kept together in ONE panel."""
+    if marker:
+        for i, ln in enumerate(tail_lines):
+            if ln.startswith(marker):
+                for j in range(i, len(tail_lines)):
+                    if tail_lines[j] == "":
+                        break
+                    if tail_lines[j].rstrip().endswith(":"):
+                        return tail_lines[:i], tail_lines[i:j + 1], tail_lines[j + 1:]
+                break
+    return tail_lines, [], []
+
+
+def _place_tail(pour, tail, comp):
+    before, block, after = _split_heading(tail, comp.get("produced_by_marker", "Produced by"))
+    for ln in before:
+        pour.put(ln)
+    pour.put_block(block)
+    for ln in after:
+        pour.put(ln)
 
 
 def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
@@ -378,16 +420,28 @@ def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
             # text ends; Made in / Produced by continue in the next panel.
             for ln in skup:
                 pour.pin_bottom(ln, gap_lines=gap)
+            _place_tail(pour, tail, comp)
         else:
             # care text fills its panel completely: do NOT waste a whole panel for one
             # line. Skupljanje goes to the top of the next panel, then `gap` blank
-            # lines, then Made in / Produced by follow in the same panel.
-            pour._next_panel()
-            for ln in skup:
-                pour.put(ln)
-            pour.pend = gap * pour.pitch
-        for ln in tail:
-            pour.put(ln)
+            # lines, then Made in / Produced by follow in the same panel. If the
+            # "Produced by ... Виробник:" heading would then be split over two panels,
+            # the gap is reduced (down to skupljanje_gap_min_lines) so it stays together.
+            best = None
+            for g in range(gap, comp.get("skupljanje_gap_min_lines", 1) - 1, -1):
+                trial = copy.deepcopy(pour)
+                trial._next_panel()
+                start_idx = trial.idx
+                for ln in skup:
+                    trial.put(ln)
+                trial.pend = g * trial.pitch
+                _place_tail(trial, tail, comp)
+                if trial.block_idx is None or trial.block_idx == start_idx:
+                    best = trial
+                    break
+                if g == gap:
+                    best = trial        # fallback: the configured gap
+            pour = best
     else:
         # no Made-in block (or no Skupljanje line): everything just flows
         for ln in skup:
@@ -395,8 +449,7 @@ def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
             pour.put(ln)
         if tail:
             pour.put("")
-            for ln in tail:
-                pour.put(ln)
+            _place_tail(pour, tail, comp)
 
     last_idx = max(pour.last_used, 0)
     # the e-mail artwork sits at the bottom of the last panel: text must stay above it
