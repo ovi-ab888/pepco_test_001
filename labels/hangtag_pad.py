@@ -104,7 +104,8 @@ generate_pad = generate_pad_repeat_back
 
 # AW27: product_name is no longer printed on the Hangtag Front (it moved to the
 # Size Tag back), so it must NOT split Pads any more — only the prices decide.
-_FRONT_KEY_COLUMNS = ["EUR", "BAM", "PLN", "RON", "CZK", "MKD", "RSD", "HUF"]
+# DC_Code is printed on the Front too, so a different DC must start a new Pad.
+_FRONT_KEY_COLUMNS = ["EUR", "BAM", "PLN", "RON", "CZK", "MKD", "RSD", "HUF", "DC_Code"]
 
 
 def _front_signature(row):
@@ -170,7 +171,8 @@ def pick_template_for_group(group_rows, mapping, fallback_template=TEMPLATE_PATH
     return path if os.path.exists(path) else fallback_template
 
 
-def generate_pad_for_group(group_rows, template_path=None, config_path=CONFIG_PATH, mapping=None):
+def generate_pad_for_group(group_rows, template_path=None, config_path=CONFIG_PATH, mapping=None,
+                           variant="single"):
     """
     Build ONE Pad PDF (bytes) for a group of rows: ONE Front (from
     group_rows[0]) + one Back slot per row, each filled with a DIFFERENT
@@ -195,7 +197,7 @@ def generate_pad_for_group(group_rows, template_path=None, config_path=CONFIG_PA
         template_path = pick_template_for_group(group_rows, mapping)
 
     header_row = group_rows[0]
-    front_bytes = hf.generate_single(header_row)
+    front_bytes = hf.generate_single(header_row, variant=variant)   # variant: "single" | "2pack"
 
     pad_doc = fitz.open(template_path)
     pad_page = pad_doc[0]
@@ -247,7 +249,7 @@ def generate_pad_for_group(group_rows, template_path=None, config_path=CONFIG_PA
     return data
 
 
-def generate_batch(rows, template_path=None, config_path=CONFIG_PATH):
+def generate_batch(rows, template_path=None, config_path=CONFIG_PATH, variant="single"):
     """
     Groups `rows` (same price set -> same Pad, one unique Back
     per row) and returns a list of Pad PDF bytes, one per Pad/group.
@@ -256,16 +258,16 @@ def generate_batch(rows, template_path=None, config_path=CONFIG_PATH):
     """
     mapping = load_mapping(config_path)
     groups = group_rows_for_pads(rows, mapping=mapping)
-    return [generate_pad_for_group(g, template_path=template_path, mapping=mapping) for g in groups]
+    return [generate_pad_for_group(g, template_path=template_path, mapping=mapping, variant=variant) for g in groups]
 
 
-def generate_batch_pdf(rows, template_path=None, config_path=CONFIG_PATH):
+def generate_batch_pdf(rows, template_path=None, config_path=CONFIG_PATH, variant="single"):
     """Same grouping as generate_batch(), but returns ONE multi-page PDF (one Pad page per group)."""
     mapping = load_mapping(config_path)
     groups = group_rows_for_pads(rows, mapping=mapping)
     out = fitz.open()
     for g in groups:
-        pad_bytes = generate_pad_for_group(g, template_path=template_path, mapping=mapping)
+        pad_bytes = generate_pad_for_group(g, template_path=template_path, mapping=mapping, variant=variant)
         pad_single = fitz.open("pdf", pad_bytes)
         out.insert_pdf(pad_single)
         pad_single.close()
