@@ -36,8 +36,8 @@ from labels.benefite import (
 )
 
 BASE_DIR = os.path.join(os.path.dirname(__file__), "..")
-ROOT = os.path.join(BASE_DIR, "templates", "Main Size Label")
-PAD_DIR = os.path.join(ROOT, "Pad")
+TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
+ROOT_NAME = "Main Size Label"
 
 # size folder -> Pad file (inside templates/Main Size Label/Pad/)
 PAD_FOR_FOLDER = {
@@ -83,20 +83,36 @@ def _sort_key(key: str):
     return (2, 0, 0)
 
 
-def _scan_folders() -> dict:
-    """{folder: {size_key: filename}} — Pad folder bad."""
-    index = {}
-    if not os.path.isdir(ROOT):
-        return index
-    for folder in sorted(os.listdir(ROOT)):
-        path = os.path.join(ROOT, folder)
-        if folder not in PAD_FOR_FOLDER or not os.path.isdir(path):
+def _find_dir(parent: str, name: str):
+    """Case / extra-space tolerant folder lookup (Linux server case-sensitive)."""
+    if not os.path.isdir(parent):
+        return None
+    for d in os.listdir(parent):
+        if d.strip().lower() == name.strip().lower() and os.path.isdir(os.path.join(parent, d)):
+            return os.path.join(parent, d)
+    return None
+
+
+def _scan_folders():
+    """-> (root, index, paths)
+    index = {folder: {size_key: filename}} ; paths = {folder: real folder path}.
+    Folder names Baby / KIDS / MEN / WOMEN / OLDER — upper/lower case ba extra space hole-o cholbe."""
+    root = _find_dir(TEMPLATES_DIR, ROOT_NAME)
+    index, paths = {}, {}
+    if not root:
+        return None, index, paths
+    canon = {k.lower(): k for k in PAD_FOR_FOLDER}
+    for d in sorted(os.listdir(root)):
+        path = os.path.join(root, d)
+        folder = canon.get(d.strip().lower())
+        if not folder or not os.path.isdir(path):
             continue
+        paths[folder] = path
         index[folder] = {
             _key(os.path.splitext(f)[0]): f
             for f in os.listdir(path) if f.lower().endswith(".pdf")
         }
-    return index
+    return root, index, paths
 
 
 # ----------------------------- MEN / WOMEN -----------------------------
@@ -157,9 +173,18 @@ def _place(page, slot: fitz.Rect, sticker_path: str):
 # ----------------------------- main -----------------------------
 def generate_batch(rows: list) -> bytes:
     """rows = order-level rows (app._order_rows: 1 row, Sizes = shob size comma-joined)."""
-    index = _scan_folders()
+    root, index, paths = _scan_folders()
+    if not root:
+        found = sorted(os.listdir(TEMPLATES_DIR)) if os.path.isdir(TEMPLATES_DIR) else "templates/ folder missing"
+        raise BenefiteSizeError(
+            f"Main Size Label: folder 'Main Size Label' not found inside {os.path.abspath(TEMPLATES_DIR)}. "
+            f"Found there: {found}"
+        )
     if not index:
-        raise BenefiteSizeError("Main Size Label: templates/Main Size Label/ folder not found or empty.")
+        raise BenefiteSizeError(
+            f"Main Size Label: no size folders (Baby, KIDS, MEN, WOMEN, OLDER) inside {os.path.abspath(root)}. "
+            f"Found there: {sorted(os.listdir(root))}"
+        )
 
     tokens = []
     for r in rows:
@@ -205,12 +230,16 @@ def generate_batch(rows: list) -> bytes:
     else:
         folder = next(iter(common))
 
-    pad_path = os.path.join(PAD_DIR, PAD_FOR_FOLDER[folder])
-    if not os.path.exists(pad_path):
-        raise BenefiteSizeError(f"Main Size Label: Pad template not found: {PAD_FOR_FOLDER[folder]}")
+    pad_dir = _find_dir(root, "Pad")
+    pad_path = os.path.join(pad_dir, PAD_FOR_FOLDER[folder]) if pad_dir else None
+    if not pad_path or not os.path.exists(pad_path):
+        raise BenefiteSizeError(
+            f"Main Size Label: Pad template not found: {PAD_FOR_FOLDER[folder]} "
+            f"(expected in {os.path.abspath(os.path.join(root, 'Pad'))})"
+        )
 
     keys = sorted({found[t][folder] for t in tokens}, key=_sort_key)
-    stickers = [os.path.join(ROOT, folder, index[folder][k]) for k in keys]
+    stickers = [os.path.join(paths[folder], index[folder][k]) for k in keys]
 
     tpl = fitz.open(pad_path)
     slots = _slot_rects(tpl[0])
