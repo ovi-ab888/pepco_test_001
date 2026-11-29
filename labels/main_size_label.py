@@ -54,6 +54,35 @@ CM_TO_KEY = {
     "80": "9-12", "86": "12-18", "92": "18-24", "98": "24-36",
 }
 
+# Slot positions (x0, y0, x1, y1 in PDF points), top row -> bottom row, left -> right.
+# Fallback jokhon Pad template-e slot-er nil outline NAI (GitHub-er Pad-gulote outline muchhe deya).
+# Outline thakle template theke auto-detect hoy, ar ei list lage na.
+PAD_SLOTS = {
+    "Baby_Pad.pdf": [
+        (90.6, 214.0, 189.9, 384.1), (195.5, 214.0, 294.7, 384.1), (300.4, 214.0, 399.6, 384.1),
+        (405.3, 214.0, 504.5, 384.1), (510.2, 214.0, 609.4, 384.1), (615.0, 214.0, 714.3, 384.1),
+        (719.9, 214.0, 819.1, 384.1),
+        (90.6, 410.6, 189.9, 580.6), (195.5, 410.6, 294.7, 580.6), (300.4, 410.6, 399.6, 580.6),
+        (405.3, 410.6, 504.5, 580.6), (510.2, 410.6, 609.4, 580.6), (615.0, 410.6, 714.3, 580.6),
+        (719.9, 410.6, 819.1, 580.6),
+    ],
+    "KIDS_Pad.pdf": [
+        (102.7, 219.4, 167.9, 344.2), (173.5, 219.4, 238.7, 344.2), (244.4, 219.4, 309.6, 344.2),
+        (315.3, 219.4, 380.5, 344.2), (386.1, 219.4, 451.3, 344.2), (457.0, 219.4, 522.2, 344.2),
+    ],
+    "MEN___WOMEN_Pad.pdf": [
+        (102.7, 219.4, 167.9, 327.2), (173.5, 219.4, 238.7, 327.2), (244.4, 219.4, 309.6, 327.2),
+        (315.3, 219.4, 380.5, 327.2), (386.1, 219.4, 451.3, 327.2), (457.0, 219.4, 522.2, 327.2),
+        (527.9, 219.4, 593.1, 327.2), (598.7, 219.4, 663.9, 327.2),
+    ],
+    "OLDER_Pad.pdf": [
+        (90.6, 214.0, 212.5, 327.4), (218.2, 214.0, 340.1, 327.4), (345.8, 214.0, 467.6, 327.4),
+        (473.3, 214.0, 595.2, 327.4),
+        (90.6, 337.3, 212.5, 450.7), (218.2, 337.3, 340.1, 450.7), (345.8, 337.3, 467.6, 450.7),
+        (473.3, 337.3, 595.2, 450.7),
+    ],
+}
+
 LETTER_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"]
 _RANGE_RE = re.compile(r"^(\d+)\s*[-_:/]\s*(\d+)$")
 
@@ -242,8 +271,10 @@ def generate_batch(rows: list) -> bytes:
     stickers = [os.path.join(paths[folder], index[folder][k]) for k in keys]
 
     tpl = fitz.open(pad_path)
-    slots = _slot_rects(tpl[0])
+    slots = _slot_rects(tpl[0])          # template-e outline thakle seta
     tpl.close()
+    if not slots:                         # na thakle fixed position
+        slots = [fitz.Rect(*r) for r in PAD_SLOTS.get(PAD_FOR_FOLDER[folder], [])]
     if not slots:
         raise BenefiteSizeError(f"Main Size Label: no sticker slots found in {PAD_FOR_FOLDER[folder]}.")
 
