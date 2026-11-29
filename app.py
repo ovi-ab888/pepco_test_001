@@ -32,6 +32,7 @@ import labels.benefite as benefite_label
 import labels.size_tag as size_tag_label
 import labels.hangtag_pad as hangtag_pad  # Hangtag (Front+Back+Pad) — table theke data
 import labels.care_label as care_label  # Care Label (Front1 + Composition flow + Pad) — table theke data
+import labels.main_size_label as main_size_label  # Main Size Label (Pad auto: Baby/KIDS/OLDER/MEN & WOMEN)
 import extractor
 from enrichment.enrich import enrich_dataframe
 
@@ -340,9 +341,9 @@ def _template_name_for(entry: dict) -> str:
 
 selected_labels = []
 
-# ---- Block 1: General Items (Inner & Outer Sticker | Hangtag | Care Label — pasa pasi) ----
+# ---- Block 1: General Items (Inner & Outer Sticker | Hangtag | Care Label | Main Size Label — pasa pasi) ----
 with st.expander("General Items", expanded=True):
-    gi_col1, gi_col2, gi_col3 = st.columns(3)
+    gi_col1, gi_col2, gi_col3, gi_col4 = st.columns(4)
 
     # Inner & Outer Sticker
     with gi_col1:
@@ -384,6 +385,17 @@ with st.expander("General Items", expanded=True):
             "per_row": True,   # 1 row = 1 size; care_label nijei Pad-e group kore
         }
         selected_labels.append("Care Label")
+
+    # Main Size Label (Sizes + Item_name_English theke Pad auto-bechhe ney)
+    with gi_col4:
+        include_main_size = st.checkbox("Main Size Label", key="chk_main_size_label")
+    if include_main_size:
+        label_options["Main Size Label"] = {
+            "generate": lambda rows: main_size_label.generate_batch(rows),
+            "template_path": None,
+            "template_name": "Main Size Label",
+        }
+        selected_labels.append("Main Size Label")
 
 # ---- Block 2: Size Tag (LIVE) ----
 with st.expander("Size Tag", expanded=False):
