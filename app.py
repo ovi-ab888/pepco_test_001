@@ -342,20 +342,51 @@ def _template_name_for(entry: dict) -> str:
 
 selected_labels = []
 
-# ---- Block 1: General Items (Inner & Outer Sticker | Hangtag | Care Label | Main Size Label — pasa pasi) ----
+# ---- Block 1: General Items (Inner & Outer Sticker | Size Tag | Hangtag | Care Label | Main Size Label — pasa pasi) ----
 with st.expander("General Items", expanded=True):
-    gi_col1, gi_col2, gi_col3, gi_col4 = st.columns(4)
+    gi_col1, gi_col2, gi_col3, gi_col4, gi_col5 = st.columns(5)
 
     # Inner & Outer Sticker
     with gi_col1:
         if st.checkbox("Inner & Outer Sticker", key="chk_inner_outer"):
             selected_labels.append("Inner & Outer Sticker")
 
+    # Size Tag (Hangtag-er moto: checkbox + dropdown). Department data-r Dept theke auto,
+    # size gulo cm_size theke, OEKO logo Supplier_name theke.
+    size_tag_rows = corrected_df.fillna("").to_dict(orient="records")
+    _st_info = None
+    with gi_col2:
+        include_size_tag = st.checkbox("Size Tag", key="chk_size_tag")
+        size_tag_variant = st.selectbox(
+            "Size Tag Type", size_tag_label.list_variants(),
+            key="size_tag_variant", disabled=not include_size_tag, label_visibility="collapsed",
+        )
+        _st_dept = None
+        if include_size_tag:
+            # Dept auto bojha na gele-i shudhu Department dropdown ashbe
+            if size_tag_label.detect_department(size_tag_rows) is None:
+                _st_dept = st.selectbox("Department", size_tag_label.list_departments(), key="size_tag_dept")
+            _st_info = size_tag_label.preview(size_tag_rows, size_tag_variant, _st_dept)
+            for _s in _st_info["sheets"]:
+                st.caption(f"{_s['label']}: {len(_s['sizes'])} size{'' if len(_s['sizes']) == 1 else 's'} ({_s['range']}) · Back slot {_s['back_slot']}")
+            for _w in _st_info["warnings"]:
+                st.caption("⚠️ " + _w)
+            for _p in _st_info["problems"]:
+                st.warning(_p)
+    if include_size_tag and _st_info and _st_info["ok"]:
+        label_options["Size Tag"] = {
+            "generate": lambda rows, _v=size_tag_variant, _d=_st_dept: size_tag_label.generate_batch(rows, _v, _d),
+            "template_path": None,
+            "template_name": "Size Tag",
+            "per_row": True,   # shob size ek sathe lage — _order_rows() diye ek korle cholbe na
+        }
+        selected_labels.append("Size Tag")
+
     # Hangtag (upor-er editable table theke shorashori data ney)
     hangtag_rows = corrected_df.fillna("").to_dict(orient="records")
     _missing = [c for c in ("product_name", "PLN") if not any(str(r.get(c, "")).strip() for r in hangtag_rows)]
 
-    with gi_col2:
+    with gi_col3:
         include_hangtag = st.checkbox("Hangtag", key="chk_hangtag", disabled=bool(_missing))
         hangtag_variant_label = st.selectbox(
             "Hangtag Front", list(hangtag_front.VARIANTS.values()),
@@ -378,7 +409,7 @@ with st.expander("General Items", expanded=True):
     care_rows = corrected_df.fillna("").to_dict(orient="records")
     _care_missing = care_label.missing_columns(care_rows)
 
-    with gi_col3:
+    with gi_col4:
         include_care = st.checkbox("Care Label", key="chk_care_label", disabled=bool(_care_missing))
         if _care_missing:
             st.caption("Care Label-er jonno table-e ei column-gulo lagbe (ekhono khali/nei): "
@@ -393,7 +424,7 @@ with st.expander("General Items", expanded=True):
         selected_labels.append("Care Label")
 
     # Main Size Label (Sizes + Item_name_English theke Pad auto-bechhe ney)
-    with gi_col4:
+    with gi_col5:
         include_main_size = st.checkbox("Main Size Label", key="chk_main_size_label")
     if include_main_size:
         label_options["Main Size Label"] = {
@@ -402,32 +433,6 @@ with st.expander("General Items", expanded=True):
             "template_name": "Main Size Label",
         }
         selected_labels.append("Main Size Label")
-
-# ---- Block 2: Size Tag (LIVE) ----
-# ---- Block 2: Size Tag (LIVE) ----
-with st.expander("Size Tag", expanded=False):
-    c1, c2, c3, c4 = st.columns(4)
-    sel_type = c1.selectbox("Select Type", size_tag_label.list_types(), key="size_tag_type")
-    departments = size_tag_label.list_departments()
-    sel_dept = c2.selectbox("Select Department", departments, key="size_tag_dept") if departments else None
-    sel_cust = None
-    if size_tag_label.needs_customer(sel_type):
-        customers = size_tag_label.list_customers()
-        sel_cust = c3.selectbox("Select Customer", customers, key="size_tag_cust") if customers else None
-    sel_pack = c4.selectbox("Select Pack", size_tag_label.list_packs(), key="size_tag_pack")
-
-    ready = bool(sel_dept) and (not size_tag_label.needs_customer(sel_type) or bool(sel_cust))
-    include_size_tag = st.checkbox("Generate Size Tag", key="include_size_tag", disabled=not ready)
-    if include_size_tag and ready:
-        size_tag_key = f"Size Tag ({sel_type}/{sel_dept}/{sel_cust or '-'}/{sel_pack})"
-        label_options[size_tag_key] = {
-            "generate": lambda rows, t=sel_type, d=sel_dept, p=sel_pack, c=sel_cust:
-                size_tag_label.generate_batch(rows, t, d, p, c),
-            "template_path": None,
-            "template_name": "Size Tag",
-            "per_row": True,   # <- জরুরি: নাহলে _order_rows() সব size এক row করে ফেলবে
-        }
-        selected_labels.append(size_tag_key)
 
 # ---- Block 3: Benefite Tag and Sticker (templates/Benefite/ theke auto-scan) ----
 with st.expander("Benefite Tag and Sticker", expanded=False):
@@ -498,8 +503,11 @@ if selected_labels and st.button("Generate Selected Labels", type="primary"):
                 except benefite_label.BenefiteSizeError as e:
                     st.error(str(e))
                     st.stop()
+                except care_label.CareLabelOverflow as e:
+                    st.error(f"{label_name}: {e}")
+                    st.stop()
                 except size_tag_label.SizeTagError as e:
-                    sst.error(f"{label_name}: {e}")
+                    st.error(f"{label_name}: {e}")
                     st.stop()
 
                 template_name = _template_name_for(entry)
