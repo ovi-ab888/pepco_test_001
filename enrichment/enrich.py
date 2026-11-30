@@ -23,7 +23,7 @@ from enrichment.classification import (
     modify_collection,
     map_collection_name,
 )
-from enrichment.translation import format_product_translations
+from enrichment.translation import format_product_translations, missing_translations
 from enrichment.price_helpers import parse_pln_price, apply_price_columns
 from enrichment.composition_care import render_composition_care_section
 
@@ -192,6 +192,13 @@ def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFra
     )
 
     product_row = filtered[filtered["PRODUCT_NAME"] == product_type]
+    if not product_row.empty:
+        _missing_tr = missing_translations(product_row.iloc[0])
+        if _missing_tr:
+            st.warning(
+                f"⚠️ '{product_type}'-er Product translation sheet-e khali: {', '.join(_missing_tr)}. "
+                "Oi language-e English naam boshano hoyeche — Google Sheet-e cell gulo bhore din."
+            )
     df["product_name"] = (
         format_product_translations(product_type, product_row.iloc[0], composition_ctx)
         if not product_row.empty else ""
