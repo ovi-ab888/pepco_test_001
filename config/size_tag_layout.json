@@ -8,22 +8,22 @@
     "Regular": {
       "type": "Regular",
       "pack": "Single Pack",
-      "front_file": "{dept}_Regular.pdf"
+      "front_file": "{prefix}_Regular.pdf"
     },
     "2pack": {
       "type": "Regular",
       "pack": "2 Pack",
-      "front_file": "{dept}_2pack.pdf"
+      "front_file": "{prefix}_2pack.pdf"
     },
     "OEKO-TEX": {
       "type": "With OEKO-TEX",
       "pack": "Single Pack",
-      "front_file": "{dept}_OEKO-TEX.pdf"
+      "front_file": "{prefix}_OEKO-TEX.pdf"
     },
     "2pack_OEKO-TEX": {
       "type": "With OEKO-TEX",
       "pack": "2 Pack",
-      "front_file": "{dept}_2pack_OEKO-TEX.pdf"
+      "front_file": "{prefix}_2pack_OEKO-TEX.pdf"
     }
   },
   "cols": [
