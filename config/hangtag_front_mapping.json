@@ -1,99 +1,68 @@
 {
+  "_note": "AW27 front (single). Measured from front_side_Dummy.pdf. PDF points, top-left origin. prices: x_right = right edge, baseline = text baseline. dc_code: right aligned, Myriad Pro Regular 8 pt.",
+  "dc_code": {
+    "x_right": 124.97,
+    "baseline": 11.4,
+    "fontsize": 8.0,
+    "font": "MyriadProRegular.otf",
+    "color": "black"
+  },
   "prices": {
     "EUR": {
-      "bbox": [
-        73.8,
-        133.5,
-        111.0,
-        163.3
-      ],
+      "x_right": 110.99,
+      "baseline": 152.37,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "BAM": {
-      "bbox": [
-        73.8,
-        156.5,
-        111.0,
-        186.0
-      ],
+      "x_right": 110.99,
+      "baseline": 175.05,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "PLN": {
-      "bbox": [
-        73.8,
-        180.0,
-        111.0,
-        208.6
-      ],
+      "x_right": 110.99,
+      "baseline": 197.73,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "RON": {
-      "bbox": [
-        73.8,
-        201.0,
-        111.0,
-        231.3
-      ],
+      "x_right": 110.99,
+      "baseline": 220.41,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "CZK": {
-      "bbox": [
-        89.0,
-        224.5,
-        111.0,
-        254.0
-      ],
+      "x_right": 110.99,
+      "baseline": 243.09,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "MKD": {
-      "bbox": [
-        78.3,
-        247.0,
-        111.0,
-        276.7
-      ],
+      "x_right": 110.99,
+      "baseline": 265.77,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "RSD": {
-      "bbox": [
-        78.3,
-        269.0,
-        111.0,
-        299.4
-      ],
+      "x_right": 110.99,
+      "baseline": 288.45,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     },
     "HUF": {
-      "bbox": [
-        78.3,
-        293.0,
-        111.0,
-        322.0
-      ],
+      "x_right": 110.99,
+      "baseline": 311.13,
       "fontsize": 21.0,
       "font": "MyriadProSemibold.otf",
       "color": "black"
     }
-  },
-  "dc_code": {
-    "x_right": 125.0,
-    "baseline": 11.49,
-    "fontsize": 8.0,
-    "font": "MyriadProRegular.otf",
-    "color": "black"
   }
 }
