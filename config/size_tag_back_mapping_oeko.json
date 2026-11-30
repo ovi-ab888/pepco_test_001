@@ -1,0 +1,7 @@
+{
+  "page_check": {"back_panel": [55.2, 502.5, 185.6, 746.3]},
+  "product_name": {"margin_left": 8.57, "margin_right": 4.18, "margin_top": 39.11, "margin_bottom": 43.43,
+                   "fontsize": 5.0, "min_fontsize": 3.0, "line_spacing": 1.4, "align": "justify", "color": "black"},
+  "washing_code": {"margin_left": 9.3, "margin_right": 9.1, "margin_bottom": 21.24, "height": 22,
+                   "fontsize": 6.5, "color": "black", "align": "center"}
+}
