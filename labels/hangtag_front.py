@@ -187,6 +187,25 @@ def _insert_right_aligned(page, text, bbox, fontsize, color=BRAND_PINK, fontname
     page.insert_text((x, y), str(text), fontsize=fontsize, fontname=fontname, color=color)
 
 
+def format_dc_code(value):
+    """CSV DC_Code -> text printed on the Hangtag (both Single and 2 Pack).
+        DC30                -> DC 30
+        DC06/15/18          -> DC 06/15/18
+        DC06/15/18/21/27/30 -> DC 06/15/18/21/27/30
+        DC/ALL              -> DC ALL
+        (empty)             -> (empty)
+    """
+    import re as _re
+    s = str(value or "").strip()
+    if not s or s.lower() == "nan":
+        return ""
+    m = _re.match(r"^DC\s*/?\s*(.*)$", s, _re.IGNORECASE)
+    if not m:
+        return s            # unknown format: print as it is
+    rest = m.group(1).strip()
+    return f"DC {rest}" if rest else ""
+
+
 def _check_variant(variant):
     variant = (variant or "single").strip().lower()
     if variant not in TEMPLATE_PATHS:
@@ -382,7 +401,7 @@ def fill_front_side(row, template_path=None, config_path=None, mapping=None,
                                     "left", color, reg_name, reg_file, reg_buf)
 
         # ---- DC_Code (new data field): Myriad Pro Regular 8 pt, right aligned ----
-        dc_value = str(row.get("DC_Code", "") or "").strip()
+        dc_value = format_dc_code(row.get("DC_Code", ""))
         if dc_cfg and dc_value:
             color = COLOR_MAP.get(dc_cfg.get("color", "black"), BLACK)
             _insert_text_at(page, dc_value, dc_cfg["x_right"], dc_cfg["baseline"], dc_cfg["fontsize"],
