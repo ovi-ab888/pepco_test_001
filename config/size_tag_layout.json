@@ -1,0 +1,40 @@
+{
+  "customer_dir": "oeko_tex",
+  "cols": [55.2, 191.2, 327.3, 463.4, 599.4, 735.5],
+  "per_row": 6,
+  "max_fronts": 11,
+  "panel_w": 130.4,
+  "label": {"font": "tahoma", "font_size": 10},
+  "item": {"font": "poppins_semibold", "font_size": 12, "min_font_size": 9, "max_width": 118.0, "line_height": 14.5},
+  "range": {"font": "poppins_medium", "font_size": 7.1},
+  "types": {
+    "Regular": {
+      "pad_file": "Pad.pdf",
+      "front_file": {"Single Pack": "{dept}_Front_Regular.pdf", "2 Pack": "{dept}_Front_2pack_Regular.pdf"},
+      "back_file": "{dept}_Back_Regular.pdf",
+      "needs_customer": false,
+      "panel_h": 198.4,
+      "rows_y": [226.3, 455.9],
+      "label_centers": [122.05, 256.11, 392.17, 528.23, 664.29, 800.37],
+      "label_baseline_y": [203.5, 447.42],
+      "item_baseline": {"Single Pack": 108.48, "2 Pack": 114.23},
+      "range_baseline": 186.18,
+      "size_box_xy": [13.05, 150.68],
+      "logo_xy": null
+    },
+    "With OEKO-TEX": {
+      "pad_file": "Pad_oeko_tex.pdf",
+      "front_file": {"Single Pack": "{dept}_Front_OEKO-TEX.pdf", "2 Pack": "{dept}_Front_2pack_OEKO-TEX.pdf"},
+      "back_file": "{dept}_Back_OEKO-TEX.pdf",
+      "needs_customer": true,
+      "panel_h": 243.8,
+      "rows_y": [226.3, 502.5],
+      "label_centers": [122.05, 258.12, 394.18, 530.24, 666.31, 802.37],
+      "label_baseline_y": [203.5, 492.68],
+      "item_baseline": {"Single Pack": 108.11, "2 Pack": 114.61},
+      "range_baseline": 231.28,
+      "size_box_xy": [12.92, 195.79],
+      "logo_xy": [27.65, 142.61]
+    }
+  }
+}
