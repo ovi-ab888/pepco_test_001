@@ -1,5 +1,6 @@
 {
   "customer_dir": "oeko_tex",
+  "reserved_dirs": ["oeko_tex", "Back Side"],
   "cols": [55.2, 191.2, 327.3, 463.4, 599.4, 735.5],
   "per_row": 6,
   "max_fronts": 11,
@@ -11,7 +12,8 @@
     "Regular": {
       "pad_file": "Pad.pdf",
       "front_file": {"Single Pack": "{dept}_Front_Regular.pdf", "2 Pack": "{dept}_Front_2pack_Regular.pdf"},
-      "back_file": "{dept}_Back_Regular.pdf",
+      "back_file": "Back Side/Regular_Back_Side.pdf",
+      "back_mapping": "size_tag_back_mapping.json",
       "needs_customer": false,
       "panel_h": 198.4,
       "rows_y": [226.3, 455.9],
@@ -25,7 +27,8 @@
     "With OEKO-TEX": {
       "pad_file": "Pad_oeko_tex.pdf",
       "front_file": {"Single Pack": "{dept}_Front_OEKO-TEX.pdf", "2 Pack": "{dept}_Front_2pack_OEKO-TEX.pdf"},
-      "back_file": "{dept}_Back_OEKO-TEX.pdf",
+      "back_file": "Back Side/Oeko_tex_Back_Side.pdf",
+      "back_mapping": "size_tag_back_mapping_oeko.json",
       "needs_customer": true,
       "panel_h": 243.8,
       "rows_y": [226.3, 502.5],
