@@ -7,6 +7,39 @@ import pandas as pd
 
 from enrichment.composition_care import build_language_composition
 
+# Sheet-er shob language column (EN + ei order-e product_name-e boshe)
+LANGUAGE_ORDER = [
+    'AL', 'BG', 'BiH', 'CZ', 'DE', 'EE',
+    'ES', 'GR', 'HR', 'HU', 'IT', 'LT',
+    'LV', 'MK', 'PL', 'PT', 'RO', 'RS',
+    'SI', 'SK', 'UA'
+]
+
+
+def _is_blank(value) -> bool:
+    """None / NaN / khali / 'nan' text -> True.
+    (Pandas Series.get(key, default): key thakle-o cell khali hole NaN dey, default na —
+    tai .get-er default-er upor bhorsha kora jay na.)"""
+    if value is None:
+        return True
+    try:
+        if pd.isna(value):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return str(value).strip().lower() in ("", "nan", "none")
+
+
+def _text(row, key, fallback) -> str:
+    """row[key] jodi bhora thake seta, nahole fallback (English product name)."""
+    value = row.get(key)
+    return str(fallback) if _is_blank(value) else str(value).strip()
+
+
+def missing_translations(translation_row) -> list:
+    """Google Sheet-er ei row-te kon kon language-er cell khali (UI warning-er jonno)."""
+    return [lang for lang in ['EN'] + LANGUAGE_ORDER if _is_blank(translation_row.get(lang))]
+
 
 def format_product_translations(product_name, translation_row, composition_ctx=None):
     """Builds multilingual product description with material info."""
@@ -18,31 +51,27 @@ def format_product_translations(product_name, translation_row, composition_ctx=N
         'UA': " Імпортер приймає претензії. Термін придатності – необмежений, якщо продукт використовується за призначенням (якщо на упаковці або продукті не вказано термін придатності). Умови зберігання – Зберігати в сухому місці при кімнатній температурі.",
     }
 
-    en_text = translation_row.get('EN', product_name)
+    en_text = _text(translation_row, 'EN', product_name)
     formatted.append(f"|EN| {en_text}")
 
+    es_text = _text(translation_row, 'ES', product_name)
     combined_lang = {
         'ES': (
-            f"{translation_row['ES']} / {translation_row['ES_CA']}"
-            if pd.notna(translation_row.get('ES_CA'))
-            else translation_row.get('ES')
+            f"{es_text} / {_text(translation_row, 'ES_CA', '')}"
+            if not _is_blank(translation_row.get('ES_CA'))
+            else es_text
         )
     }
 
-    language_order = [
-        'AL', 'BG', 'BiH', 'CZ', 'DE', 'EE',
-        'ES', 'GR', 'HR', 'HU', 'IT', 'LT',
-        'LV', 'MK', 'PL', 'PT', 'RO', 'RS',
-        'SI', 'SK', 'UA'
-    ]
+    language_order = LANGUAGE_ORDER
 
     components_data = composition_ctx["components_data"] if composition_ctx else []
 
     for lang in language_order:
-        if lang in combined_lang and combined_lang[lang] is not None:
+        if lang in combined_lang:
             text = combined_lang[lang]
         else:
-            text = translation_row.get(lang, product_name)
+            text = _text(translation_row, lang, product_name)   # khali hole English naam (NaN / crash noy)
 
         if components_data and lang in ['AL', 'MK']:
             comp_text = build_language_composition(
