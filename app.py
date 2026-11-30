@@ -404,33 +404,30 @@ with st.expander("General Items", expanded=True):
         selected_labels.append("Main Size Label")
 
 # ---- Block 2: Size Tag (LIVE) ----
+# ---- Block 2: Size Tag (LIVE) ----
 with st.expander("Size Tag", expanded=False):
-    size_types = size_tag_label.list_types()
-    if not size_types:
-        st.caption("No Size Tag templates found yet in templates/Sizetag/.")
-    else:
-        c1, c2, c3, c4 = st.columns(4)
-
-        sel_type = c1.selectbox("Select Type", size_types, key="size_tag_type")
-
-        departments = size_tag_label.list_departments(sel_type) if sel_type else []
-        sel_dept = c2.selectbox("Select Department", departments, key="size_tag_dept") if departments else None
-
-        customers = size_tag_label.list_customers(sel_type, sel_dept) if sel_dept else []
+    c1, c2, c3, c4 = st.columns(4)
+    sel_type = c1.selectbox("Select Type", size_tag_label.list_types(), key="size_tag_type")
+    departments = size_tag_label.list_departments()
+    sel_dept = c2.selectbox("Select Department", departments, key="size_tag_dept") if departments else None
+    sel_cust = None
+    if size_tag_label.needs_customer(sel_type):
+        customers = size_tag_label.list_customers()
         sel_cust = c3.selectbox("Select Customer", customers, key="size_tag_cust") if customers else None
+    sel_pack = c4.selectbox("Select Pack", size_tag_label.list_packs(), key="size_tag_pack")
 
-        sizes = size_tag_label.list_sizes(sel_type, sel_dept, sel_cust) if sel_cust else []
-        sel_size = c4.selectbox("Select Size", sizes, key="size_tag_size") if sizes else None
-
-        include_size_tag = st.checkbox("Generate Size Tag", key="include_size_tag", disabled=not sel_size)
-        if include_size_tag and sel_size:
-            template_path = size_tag_label.get_template_path(sel_type, sel_dept, sel_cust, sel_size)
-            size_tag_key = f"Size Tag ({sel_type}/{sel_dept}/{sel_cust}/{sel_size})"
-            label_options[size_tag_key] = {
-                "generate": lambda rows, tp=template_path: size_tag_label.generate_batch(rows, tp),
-                "template_path": template_path,
-            }
-            selected_labels.append(size_tag_key)
+    ready = bool(sel_dept) and (not size_tag_label.needs_customer(sel_type) or bool(sel_cust))
+    include_size_tag = st.checkbox("Generate Size Tag", key="include_size_tag", disabled=not ready)
+    if include_size_tag and ready:
+        size_tag_key = f"Size Tag ({sel_type}/{sel_dept}/{sel_cust or '-'}/{sel_pack})"
+        label_options[size_tag_key] = {
+            "generate": lambda rows, t=sel_type, d=sel_dept, p=sel_pack, c=sel_cust:
+                size_tag_label.generate_batch(rows, t, d, p, c),
+            "template_path": None,
+            "template_name": "Size Tag",
+            "per_row": True,   # <- জরুরি: নাহলে _order_rows() সব size এক row করে ফেলবে
+        }
+        selected_labels.append(size_tag_key)
 
 # ---- Block 3: Benefite Tag and Sticker (templates/Benefite/ theke auto-scan) ----
 with st.expander("Benefite Tag and Sticker", expanded=False):
@@ -501,8 +498,8 @@ if selected_labels and st.button("Generate Selected Labels", type="primary"):
                 except benefite_label.BenefiteSizeError as e:
                     st.error(str(e))
                     st.stop()
-                except care_label.CareLabelOverflow as e:
-                    st.error(f"{label_name}: {e}")
+                except size_tag_label.SizeTagError as e:
+                    sst.error(f"{label_name}: {e}")
                     st.stop()
 
                 template_name = _template_name_for(entry)
