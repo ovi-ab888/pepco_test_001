@@ -164,13 +164,14 @@ def _abs_bbox(panel, cfg):
     return [x0, y0, x1, y1]
 
 
-def fill_back(pdf_bytes, row, config_path=CONFIG_PATH):
+def fill_back(pdf_bytes, row, config_path=CONFIG_PATH, panel=None):
     """Takes the already-filled Size Tag PDF bytes, writes product_name and
     washing_code on the Back Side panel, returns new PDF bytes."""
     mapping = load_mapping(config_path)
     doc = fitz.open("pdf", pdf_bytes)
     page = doc[0]
-    panel = _find_back_panel(page, mapping)
+    # panel = exact Back slot rect (size_tag.py pathay). Na dile purono auto-detect.
+    panel = fitz.Rect(panel) if panel is not None else _find_back_panel(page, mapping)
 
     # --- product_name: justified, country codes bold (see _draw_product_name) ---
     pn = mapping.get("product_name")
