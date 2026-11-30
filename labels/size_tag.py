@@ -8,7 +8,7 @@ Size Tag — General Items-er "Size Tag" checkbox + dropdown (4 variant):
 Ek sheet (Pad) ei tukro gulo jure toiri hoy:
 
     Pad (header + sheet)      -> Pad.pdf  /  Pad_oeko_tex.pdf (86mm, OEKO variant)
-    Front panel (per size)    -> <Dept>/<Dept>_<variant>.pdf  + Item_name_English + size range
+    Front panel (per size)    -> <Dept>/<Prefix>_<variant>.pdf  + Item_name_English + size range
     Size box (per size)       -> <Dept>/<cm_size>.pdf         (74.pdf, 80.pdf ...)
     OEKO-TEX logo block       -> oeko_tex/<Supplier_name>.pdf (OEKO variant-e, Supplier_name diye match)
     Back panel (last slot)    -> Back Side/*.pdf  + product_name + washing_code
@@ -21,6 +21,7 @@ Folder:
         Baby/  KIDS/  OLDER/  MEN_&_WOMEN/
             56.pdf 62.pdf ... 98.pdf            (size box, cm_size diye)
             Baby_Regular.pdf, Baby_2pack.pdf, Baby_OEKO-TEX.pdf, Baby_2pack_OEKO-TEX.pdf
+        (MEN_&_WOMEN-e: MEN_Regular.pdf, WOMEN_Regular.pdf ... — MEN/WOMEN data theke)
 
 Department data-r Dept column theke auto bojha hoy (na pele cm_size-er file dekhe).
 Size gulo data-r cm_size theke (ascending). N ta size hole 1..N slot-e Front,
@@ -338,6 +339,25 @@ def _dept_dir(department: str) -> str:
                        f"Ache: {', '.join(list_departments()) or '(kichu nai)'}")
 
 
+def _file_prefix(dept: str, rows: list) -> str:
+    """Front file-er prefix.  Folder 'Baby' -> 'Baby' (Baby_Regular.pdf).
+    Folder 'MEN_&_WOMEN' -> 'MEN' ba 'WOMEN' (MEN_Regular.pdf / WOMEN_Regular.pdf) — data theke."""
+    parts = [p for p in re.split(r"_&_|\s*&\s*", dept) if p]
+    if len(parts) <= 1:
+        return dept
+    dept_col = str(rows[0].get("Dept", "")).strip().casefold() if rows else ""
+    for p in parts:                                   # Dept column = MEN / WOMEN
+        if p.casefold() == dept_col:
+            return p
+    for r in rows:                                    # Item_name_English (WOMEN age: "WOMENS'" er bhetore MEN ache)
+        name = str(r.get("Item_name_English", "")).upper()
+        for p in sorted(parts, key=len, reverse=True):
+            if re.search(r"\b" + re.escape(p.upper()), name):
+                return p
+    raise SizeTagError(f"'{dept}' folder-e {' na '.join(parts)} bojha jay ni. "
+                       f"Dept column-e {' ba '.join(parts)} din ba Item_name_English-e likhun.")
+
+
 def _resolve_dept(rows: list, department):
     dept = department or detect_department(rows)
     if not dept:
@@ -366,7 +386,7 @@ def _need(path):
 # --------------------------------------------------------------------------
 # one sheet (one page)
 # --------------------------------------------------------------------------
-def _build_sheet(group, layout, tcfg, dept, pack, front_name, needs_logo) -> bytes:
+def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> bytes:
     row0 = group[0]
     sizes = _sizes_of(group)
     if len(sizes) > layout["max_fronts"]:
@@ -377,7 +397,7 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_name, needs_logo) -> byt
     pad_path = _locate(ddir, pad_name)
     if pad_path is None:
         raise SizeTagError("Template file paoa jay ni: templates/Sizetag/" + pad_name)
-    front_path = _need(os.path.join(ddir, front_name.format(dept=dept)))
+    front_path = _need(os.path.join(ddir, front_pat.format(prefix=_file_prefix(dept, group))))
     back_name = tcfg["back_file"].format(dept=dept)
     back_path = _locate(ddir, back_name)           # shared: templates/Sizetag/Back Side/...
     back_cfg = os.path.join(BASE_DIR, "config", tcfg["back_mapping"])
@@ -454,9 +474,12 @@ def preview(rows: list, variant: str = "Regular", department: str = None) -> dic
 
     if _locate(ddir, tcfg["pad_file"]) is None:
         res["problems"].append(f"Pad template nai: {tcfg['pad_file']}")
-    front_name = front_pat.format(dept=dept)
-    if not os.path.isfile(os.path.join(ddir, front_name)):
-        res["problems"].append(f"Front template nai: {dept}/{front_name}")
+    try:
+        front_name = front_pat.format(prefix=_file_prefix(dept, rows))
+        if not os.path.isfile(os.path.join(ddir, front_name)):
+            res["problems"].append(f"Front template nai: {dept}/{front_name}")
+    except SizeTagError as e:
+        res["problems"].append(str(e))
     if _locate(ddir, tcfg["back_file"].format(dept=dept)) is None:
         res["warnings"].append("Back Side template nai — simple outline boshbe.")
 
