@@ -10,11 +10,11 @@ Size Tag (AW27 / new design) — ekta Pad sheet ekhon ei tukro gulo jure toiri h
     Back panel (last slot)    -> <Dept>_Back_*.pdf    + product_name + washing_code
 
 Folder:
-    templates/Sizetag/<Department>/        (e.g. Baby)
-        Pad.pdf, Pad_oeko_tex.pdf
+    templates/Sizetag/Pad.pdf, Pad_oeko_tex.pdf   (shared; department folder-e rakhleo cholbe)
+    templates/Sizetag/Back Side/Regular_Back_Side.pdf, Oeko_tex_Back_Side.pdf   (shared)
+    templates/Sizetag/<Department>/        (e.g. Baby, KIDS)
         Baby_Front_Regular.pdf, Baby_Front_2pack_Regular.pdf
         Baby_Front_OEKO-TEX.pdf, Baby_Front_2pack_OEKO-TEX.pdf
-        Baby_Back_Regular.pdf,  Baby_Back_OEKO-TEX.pdf
         74.pdf 80.pdf 86.pdf 92.pdf 98.pdf
     templates/Sizetag/oeko_tex/<Customer>.pdf
 
@@ -80,9 +80,10 @@ def list_types() -> list:
 
 
 def list_departments() -> list:
-    """templates/Sizetag/ er department folder (oeko_tex folder bade). e.g. ['Baby']"""
-    skip = load_layout()["customer_dir"].lower()
-    return [d for d in _subfolders(SIZETAG_ROOT) if d.lower() != skip]
+    """templates/Sizetag/ er department folder (oeko_tex, Back Side bade). e.g. ['Baby', 'KIDS']"""
+    layout = load_layout()
+    skip = {d.lower() for d in layout.get("reserved_dirs", [layout["customer_dir"]])}
+    return [d for d in _subfolders(SIZETAG_ROOT) if d.lower() not in skip]
 
 
 def list_packs() -> list:
@@ -292,6 +293,23 @@ def _dept_dir(department: str) -> str:
                        f"Ache: {', '.join(list_departments()) or '(kichu nai)'}")
 
 
+def _locate(ddir: str, name: str):
+    """Prothome department folder-e, na pele templates/Sizetag/ root-e khuje.
+    name-e sub-folder thakte pare (e.g. 'Back Side/Regular_Back_Side.pdf'). Na pele None."""
+    for base in (ddir, SIZETAG_ROOT):
+        p = os.path.join(base, name)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def _find_pad(ddir: str, name: str) -> str:
+    p = _locate(ddir, name)
+    if p is None:
+        raise SizeTagError("Template file paoa jay ni: templates/Sizetag/" + name)
+    return p
+
+
 def _need(path: str) -> str:
     if not os.path.isfile(path):
         raise SizeTagError("Template file paoa jay ni: " + os.path.relpath(path, BASE_DIR))
@@ -308,10 +326,11 @@ def _build_sheet(group, layout, tcfg, dept, pack, customer) -> bytes:
         raise SizeTagError(f"{len(sizes)} ta size — ekta Pad-e maximum {layout['max_fronts']} ta Front + 1 Back.")
 
     ddir = os.path.join(SIZETAG_ROOT, dept)
-    pad_path = _need(os.path.join(ddir, tcfg["pad_file"]))
+    pad_path = _find_pad(ddir, tcfg["pad_file"])
     front_path = _need(os.path.join(ddir, tcfg["front_file"][pack].format(dept=dept)))
     back_name = tcfg["back_file"].format(dept=dept)
-    back_path = os.path.join(ddir, back_name)
+    back_path = _locate(ddir, back_name)           # shared: templates/Sizetag/Back Side/...
+    back_cfg = os.path.join(BASE_DIR, "config", tcfg["back_mapping"])
 
     missing = [f"{cm}.pdf" for cm in sizes if not os.path.isfile(os.path.join(ddir, f"{cm}.pdf"))]
     if missing:
@@ -338,7 +357,7 @@ def _build_sheet(group, layout, tcfg, dept, pack, customer) -> bytes:
 
     # 3) Back panel — (N+1) number slot
     back_slot = _slot_rect(layout, tcfg, len(sizes))
-    if os.path.isfile(back_path):
+    if back_path:
         with open(back_path, "rb") as f:
             _place_panel(page, f.read(), back_slot)
     else:
@@ -357,7 +376,7 @@ def _build_sheet(group, layout, tcfg, dept, pack, customer) -> bytes:
     base.close()
 
     # 5) Back text: product_name + washing_code (exact back slot-e)
-    return fill_back(out, row0, panel=back_slot)
+    return fill_back(out, row0, config_path=back_cfg, panel=back_slot)
 
 
 # --------------------------------------------------------------------------
