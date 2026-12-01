@@ -24,6 +24,13 @@ Folder:
         (MEN_&_WOMEN-e: MEN_Regular.pdf, WOMEN_Regular.pdf ... — MEN/WOMEN data theke)
 
 Department data-r Dept column theke auto bojha hoy (na pele cm_size-er file dekhe).
+
+Single vs Double size (cm_size theke auto):
+    Single : 134, 140 ... 170          -> prottek size-e 1 ta panel, niche first-last range ("134-170")
+    Double : 92/98, 104/110 ...        -> 1 ta panel-e 2 ta size (box file: 92-98.pdf),
+             (shesh-e 170 ekla thakte pare) niche nijer panel bade baki panel-er label
+             (e.g. 134-140 panel-er niche: "146-152  158-164  170")
+cm_size blank hole error dewa hoy (user-ke cm_size input dite bola hoy).
 Size gulo data-r cm_size theke (ascending). N ta size hole 1..N slot-e Front,
 (N+1) number slot-e Back. Size range ("74-98") = prothom-shesh size.
 
@@ -153,6 +160,18 @@ def _put_centered(page, cx, y, text, size, font_key):
     _put(page, cx - w / 2, y, text, size, fn, ff)
 
 
+def _put_row_centered(page, cx, y, labels, size, font_key, gap=10.0):
+    """Ek line-e kichu label pashapashi, pura group-ta center-e (majhe 'gap' pt fak)."""
+    if not labels:
+        return
+    fn, ff = _font(font_key)
+    widths = [_text_w(t, size, fn, ff) for t in labels]
+    x = cx - (sum(widths) + gap * (len(labels) - 1)) / 2
+    for t, w in zip(labels, widths):
+        _put(page, x, y, t, size, fn, ff)
+        x += w + gap
+
+
 def _split_two(words, size, fn, ff):
     """Duita line-e bhag: jekhane dui line-er boro-ta shobcheye choto hoy."""
     best, best_w = None, None
@@ -238,15 +257,16 @@ def _slot_rect(layout: dict, tcfg: dict, idx: int) -> fitz.Rect:
 # --------------------------------------------------------------------------
 # one front panel
 # --------------------------------------------------------------------------
-def _build_front(front_path, box_path, layout, tcfg, pack, item_name, range_text, logo_path):
+def _build_front(front_path, box_path, layout, tcfg, pack, item_name, labels, logo_path):
     doc = fitz.open(front_path)
     page = doc[0]
     panel = _panel_rect(page)
     cx = (panel.x0 + panel.x1) / 2
 
     _draw_item_name(page, item_name, cx, tcfg["item_baseline"][pack], layout["item"])
-    _put_centered(page, cx, tcfg["range_baseline"], range_text,
-                  layout["range"]["font_size"], layout["range"]["font"])
+    _put_row_centered(page, cx, tcfg["range_baseline"], labels,
+                      layout["range"]["font_size"], layout["range"]["font"],
+                      layout["range"].get("gap", 10.0))
 
     # size box (74.pdf ...) — months text-ke anchor kore mapped offset
     bdoc = fitz.open(box_path)
@@ -307,17 +327,16 @@ def _size_sort(key: str):
 
 
 def _sizes_of(group: list) -> list:
-    """cm_size (na thakle Sizes) theke sorted unique key list.
-    [74, 80, ...] -> ['74', '80', ...] ; MEN/WOMEN -> ['S', 'M', 'L', 'XL', 'XXL', '3XL']"""
+    """cm_size theke sorted unique key list.
+    [74, 80] -> ['74', '80'] ; ['92/98', '104/110'] -> ['92-98', '104-110'] ;
+    MEN/WOMEN -> ['S', 'M', 'L', 'XL', 'XXL', '3XL']"""
     seen = set()
     for r in group:
         raw = r.get("cm_size")
-        if _is_blank(raw):
-            raw = r.get("Sizes")
-        key = _size_key(raw)
+        key = "" if _is_blank(raw) else _size_key(raw)
         if not key:
-            raise SizeTagError(f"Size not found in the data (Sizes = '{r.get('Sizes', '')}'). "
-                               "Please check the cm_size column.")
+            raise SizeTagError("cm_size is empty in the data table. "
+                               "Please enter cm_size for every row (e.g. 74, 92/98, S).")
         seen.add(key)
     return sorted(seen, key=_size_sort)
 
@@ -342,6 +361,20 @@ def _find_box(ddir: str, key: str, prefix: str = None):
 def _range_text(sizes: list) -> str:
     """[74, 80, 98] -> '74-98'  (ek-ta size hole shudhu '74')"""
     return f"{sizes[0]}-{sizes[-1]}" if sizes[0] != sizes[-1] else str(sizes[0])
+
+
+def _is_double(sizes: list) -> bool:
+    """cm_size-e kono ekta range (92-98 / 134-140) thakle Double-size block."""
+    return any(_RANGE_RE.match(k) for k in sizes)
+
+
+def _under_labels(sizes: list, k: str) -> list:
+    """Front panel-er niche-r label.
+    Single : [first-last]          -> ['134-170']
+    Double : nijer panel bade baki -> ['146-152', '158-164', '170']"""
+    if _is_double(sizes):
+        return [x for x in sizes if x != k]
+    return [_range_text(sizes)]
 
 
 def _tokens(name: str) -> list:
@@ -454,7 +487,6 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> byte
 
     logo_path = _find_supplier_logo(row0.get("Supplier_name", "")) if needs_logo else None
 
-    range_text = _range_text(sizes)
     item_name = row0.get("Item_name_English", "")
 
     # 1) Pad header (ORDER ID, Style, Designer ... fixed coordinates)
@@ -463,8 +495,8 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> byte
 
     # 2) Front panels — 1..N
     for i, k in enumerate(sizes):
-        panel_bytes = _build_front(front_path, boxes[k],
-                                   layout, tcfg, pack, item_name, range_text, logo_path)
+        panel_bytes = _build_front(front_path, boxes[k], layout, tcfg, pack,
+                                   item_name, _under_labels(sizes, k), logo_path)
         _place_panel(page, panel_bytes, _slot_rect(layout, tcfg, i))
 
     # 3) Back panel — (N+1) number slot
