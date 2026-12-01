@@ -196,8 +196,8 @@ def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFra
         _missing_tr = missing_translations(product_row.iloc[0])
         if _missing_tr:
             st.warning(
-                f"⚠️ '{product_type}'-er Product translation sheet-e khali: {', '.join(_missing_tr)}. "
-                "Oi language-e English naam boshano hoyeche — Google Sheet-e cell gulo bhore din."
+                f"Translation missing for '{product_type}': {', '.join(_missing_tr)}. "
+                "The English name is used for these languages. Please update the Google Sheet."
             )
     df["product_name"] = (
         format_product_translations(product_type, product_row.iloc[0], composition_ctx)
