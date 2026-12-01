@@ -104,7 +104,7 @@ def _draw_product_name(page, text, cfg):
             break
         size -= 0.1
     if height > rect.height:
-        print("⚠️ size_tag_back: product_name box এ ধরেনি (min font এও)। bbox বড় করো।")
+        print("Warning (size_tag_back): product_name does not fit in the box even at the minimum font size.")
 
     y = rect.y0 + size * 0.92
     for li, line in enumerate(lines):
