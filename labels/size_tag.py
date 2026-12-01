@@ -309,7 +309,7 @@ def _size_key(raw) -> str:
     t = re.sub(r"\s*CM$", "", str(raw or "").strip().upper()).strip()
     m = _RANGE_RE.match(t)
     if m:
-        return f"{int(m.group(1))}_{int(m.group(2))}"
+        return f"{int(m.group(1))}-{int(m.group(2))}"
     if t.isdigit():
         return str(int(t))
     return {"XXXL": "3XL", "XXXXL": "4XL"}.get(t, t)
