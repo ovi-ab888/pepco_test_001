@@ -81,7 +81,7 @@ def _variant(layout: dict, variant: str):
     """-> (type_cfg, pack, front_file_pattern, needs_logo)"""
     v = layout["variants"].get(variant)
     if v is None:
-        raise SizeTagError(f"Unknown Size Tag type: '{variant}'. Ache: {', '.join(layout['variants'])}")
+        raise SizeTagError(f"Unknown Size Tag type: '{variant}'.")
     tcfg = layout["types"][v["type"]]
     return tcfg, v["pack"], v["front_file"], bool(tcfg.get("logo_xy"))
 
@@ -116,14 +116,12 @@ def _norm_name(x) -> str:
 def _find_supplier_logo(supplier: str) -> str:
     """Supplier_name-er sathe milano logo PDF (oeko_tex folder). Na pele SizeTagError."""
     if not str(supplier or "").strip():
-        raise SizeTagError("Supplier_name khali — OEKO-TEX logo bachai kora jachhe na. Data table-e Supplier_name din.")
+        raise SizeTagError("Supplier_name is empty, so the OEKO-TEX logo cannot be selected. Please check the data table.")
     folder = os.path.join(SIZETAG_ROOT, load_layout()["customer_dir"])
     for name in list_customers():
         if _norm_name(name) == _norm_name(supplier):
             return os.path.join(folder, name + ".pdf")
-    have = ", ".join(list_customers()) or "(kichu nai)"
-    raise SizeTagError(f"OEKO-TEX logo file paoa jay ni: Supplier_name = '{supplier}'. "
-                       f"templates/Sizetag/oeko_tex/ e oi nam-e PDF din. Ache: {have}")
+    raise SizeTagError(f"OEKO-TEX logo not found for supplier '{supplier}'. Please contact Mr. Ovi.")
 
 
 # --------------------------------------------------------------------------
@@ -282,16 +280,63 @@ def _group_rows(rows: list) -> "OrderedDict":
     return groups
 
 
+LETTER_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"]
+_RANGE_RE = re.compile(r"^(\d+)\s*[-_:/]\s*(\d+)$")
+
+
+def _size_key(raw) -> str:
+    """'74 cm' -> '74' ; 'S' -> 'S' ; 'xxxl' -> '3XL' ; '3/4' -> '3-4'  (= size box file-er naam)"""
+    t = re.sub(r"\s*CM$", "", str(raw or "").strip().upper()).strip()
+    m = _RANGE_RE.match(t)
+    if m:
+        return f"{int(m.group(1))}-{int(m.group(2))}"
+    if t.isdigit():
+        return str(int(t))
+    return {"XXXL": "3XL", "XXXXL": "4XL"}.get(t, t)
+
+
+def _size_sort(key: str):
+    m = _RANGE_RE.match(key)
+    if m:
+        return (0, int(m.group(1)), int(m.group(2)))
+    if key.isdigit():
+        return (0, int(key), int(key))
+    if key in LETTER_ORDER:
+        return (1, LETTER_ORDER.index(key), 0)
+    return (2, 0, 0)
+
+
 def _sizes_of(group: list) -> list:
-    """cm_size ('74 cm') theke sorted unique int list: [74, 80, 86, 92, 98]"""
+    """cm_size (na thakle Sizes) theke sorted unique key list.
+    [74, 80, ...] -> ['74', '80', ...] ; MEN/WOMEN -> ['S', 'M', 'L', 'XL', 'XXL', '3XL']"""
     seen = set()
     for r in group:
-        m = re.search(r"\d+", str(r.get("cm_size", "")))
-        if not m:
-            raise SizeTagError(f"cm_size paoa jay ni (Sizes = '{r.get('Sizes', '')}'). "
-                               "Data table-e cm_size column check korun.")
-        seen.add(int(m.group()))
-    return sorted(seen)
+        raw = r.get("cm_size")
+        if _is_blank(raw):
+            raw = r.get("Sizes")
+        key = _size_key(raw)
+        if not key:
+            raise SizeTagError(f"Size not found in the data (Sizes = '{r.get('Sizes', '')}'). "
+                               "Please check the cm_size column.")
+        seen.add(key)
+    return sorted(seen, key=_size_sort)
+
+
+def _is_blank(v) -> bool:
+    return v is None or str(v).strip().lower() in ("", "nan", "none")
+
+
+def _find_box(ddir: str, key: str, prefix: str = None):
+    """Size box PDF: prothome '<Prefix>_<size>.pdf' (e.g. MEN_L.pdf), na hole '<size>.pdf'. Na pele None."""
+    try:
+        files = {f.casefold(): f for f in os.listdir(ddir)}
+    except OSError:
+        return None
+    names = ([f"{prefix}_{key}.pdf"] if prefix else []) + [f"{key}.pdf"]
+    for n in names:
+        if n.casefold() in files:
+            return os.path.join(ddir, files[n.casefold()])
+    return None
 
 
 def _range_text(sizes: list) -> str:
@@ -327,7 +372,7 @@ def detect_department(rows: list):
     except SizeTagError:
         return None
     hits = [d for d in depts
-            if all(os.path.isfile(os.path.join(SIZETAG_ROOT, d, f"{cm}.pdf")) for cm in sizes)]
+            if all(_find_box(os.path.join(SIZETAG_ROOT, d), k) for k in sizes)]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -335,8 +380,7 @@ def _dept_dir(department: str) -> str:
     for d in list_departments():
         if d.lower() == str(department or "").strip().lower():
             return d
-    raise SizeTagError(f"Department folder paoa jay ni: '{department}'. "
-                       f"Ache: {', '.join(list_departments()) or '(kichu nai)'}")
+    raise SizeTagError(f"Department folder '{department}' not found. Please contact Mr. Ovi.")
 
 
 def _file_prefix(dept: str, rows: list) -> str:
@@ -354,16 +398,16 @@ def _file_prefix(dept: str, rows: list) -> str:
         for p in sorted(parts, key=len, reverse=True):
             if re.search(r"\b" + re.escape(p.upper()), name):
                 return p
-    raise SizeTagError(f"'{dept}' folder-e {' na '.join(parts)} bojha jay ni. "
-                       f"Dept column-e {' ba '.join(parts)} din ba Item_name_English-e likhun.")
+    raise SizeTagError(f"Could not tell {' or '.join(parts)}. "
+                       f"Please set Dept to {' or '.join(parts)} in the data table.")
 
 
 def _resolve_dept(rows: list, department):
     dept = department or detect_department(rows)
     if not dept:
         raise SizeTagError(
-            f"Department bojha jay ni (Dept = '{rows[0].get('Dept', '') if rows else ''}'). "
-            f"Ache: {', '.join(list_departments()) or '(kichu nai)'}. Department select korun.")
+            f"Department could not be detected (Dept = '{rows[0].get('Dept', '') if rows else ''}'). "
+            "Please select it manually.")
     return _dept_dir(dept)
 
 
@@ -379,7 +423,7 @@ def _locate(ddir: str, name: str):
 
 def _need(path):
     if not path or not os.path.isfile(path):
-        raise SizeTagError("Template file paoa jay ni: " + (os.path.relpath(path, BASE_DIR) if path else "?"))
+        raise SizeTagError("Template file missing: " + (os.path.relpath(path, BASE_DIR) if path else "?") + ". Please contact Mr. Ovi.")
     return path
 
 
@@ -390,21 +434,23 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> byte
     row0 = group[0]
     sizes = _sizes_of(group)
     if len(sizes) > layout["max_fronts"]:
-        raise SizeTagError(f"{len(sizes)} ta size — ekta Pad-e maximum {layout['max_fronts']} ta Front + 1 Back.")
+        raise SizeTagError(f"{len(sizes)} sizes found. One sheet supports a maximum of {layout['max_fronts']}.")
 
     ddir = os.path.join(SIZETAG_ROOT, dept)
     pad_name = tcfg["pad_file"]
     pad_path = _locate(ddir, pad_name)
     if pad_path is None:
-        raise SizeTagError("Template file paoa jay ni: templates/Sizetag/" + pad_name)
-    front_path = _need(os.path.join(ddir, front_pat.format(prefix=_file_prefix(dept, group))))
+        raise SizeTagError(f"Pad template missing: {pad_name}. Please contact Mr. Ovi.")
+    prefix = _file_prefix(dept, group)
+    front_path = _need(os.path.join(ddir, front_pat.format(prefix=prefix)))
     back_name = tcfg["back_file"].format(dept=dept)
     back_path = _locate(ddir, back_name)           # shared: templates/Sizetag/Back Side/...
     back_cfg = os.path.join(BASE_DIR, "config", tcfg["back_mapping"])
 
-    missing = [f"{cm}.pdf" for cm in sizes if not os.path.isfile(os.path.join(ddir, f"{cm}.pdf"))]
+    boxes = {k: _find_box(ddir, k, prefix) for k in sizes}
+    missing = [f"{k}.pdf" for k, v in boxes.items() if not v]
     if missing:
-        raise SizeTagError(f"Size box template paoa jay ni ({dept}): {', '.join(missing)}")
+        raise SizeTagError(f"Size box template missing ({dept}): {', '.join(missing)}. Please contact Mr. Ovi.")
 
     logo_path = _find_supplier_logo(row0.get("Supplier_name", "")) if needs_logo else None
 
@@ -416,8 +462,8 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> byte
     page = base[0]
 
     # 2) Front panels — 1..N
-    for i, cm in enumerate(sizes):
-        panel_bytes = _build_front(front_path, os.path.join(ddir, f"{cm}.pdf"),
+    for i, k in enumerate(sizes):
+        panel_bytes = _build_front(front_path, boxes[k],
                                    layout, tcfg, pack, item_name, range_text, logo_path)
         _place_panel(page, panel_bytes, _slot_rect(layout, tcfg, i))
 
@@ -427,7 +473,7 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> byte
         with open(back_path, "rb") as f:
             _place_panel(page, f.read(), back_slot)
     else:
-        warnings.warn(f"Back template nai ({back_name}) — simple outline ankhlam.")
+        warnings.warn(f"Back Side template missing ({back_name}); a plain outline was used.")
         _draw_back_fallback(page, back_slot)
 
     # 4) "Front Side" / "Back Side" label — shudhu byabohrito slot-e
@@ -462,7 +508,7 @@ def preview(rows: list, variant: str = "Regular", department: str = None) -> dic
         res["problems"].append(str(e))
         return res
     if not rows:
-        res["problems"].append("Data row nai.")
+        res["problems"].append("No data rows found.")
         return res
     try:
         dept = _resolve_dept(rows, department)
@@ -473,15 +519,15 @@ def preview(rows: list, variant: str = "Regular", department: str = None) -> dic
     ddir = os.path.join(SIZETAG_ROOT, dept)
 
     if _locate(ddir, tcfg["pad_file"]) is None:
-        res["problems"].append(f"Pad template nai: {tcfg['pad_file']}")
+        res["problems"].append(f"Pad template missing: {tcfg['pad_file']}. Please contact Mr. Ovi.")
     try:
         front_name = front_pat.format(prefix=_file_prefix(dept, rows))
         if not os.path.isfile(os.path.join(ddir, front_name)):
-            res["problems"].append(f"Front template nai: {dept}/{front_name}")
+            res["problems"].append(f"Front template missing: {dept}/{front_name}. Please contact Mr. Ovi.")
     except SizeTagError as e:
         res["problems"].append(str(e))
     if _locate(ddir, tcfg["back_file"].format(dept=dept)) is None:
-        res["warnings"].append("Back Side template nai — simple outline boshbe.")
+        res["warnings"].append("Back Side template missing; a plain outline will be used.")
 
     for (style, colour), group in _group_rows(rows).items():
         try:
@@ -490,10 +536,14 @@ def preview(rows: list, variant: str = "Regular", department: str = None) -> dic
             res["problems"].append(str(e))
             continue
         if len(sizes) > layout["max_fronts"]:
-            res["problems"].append(f"{len(sizes)} ta size — ekta Pad-e maximum {layout['max_fronts']} ta.")
-        missing = [f"{cm}.pdf" for cm in sizes if not os.path.isfile(os.path.join(ddir, f"{cm}.pdf"))]
+            res["problems"].append(f"{len(sizes)} sizes found. One sheet supports a maximum of {layout['max_fronts']}.")
+        try:
+            _pfx = _file_prefix(dept, rows)
+        except SizeTagError:
+            _pfx = None                      # Front check-e ager-i problem dewa hoyeche
+        missing = [f"{k}.pdf" for k in sizes if not _find_box(ddir, k, _pfx)]
         if missing:
-            res["problems"].append(f"Size box nai ({dept}): {', '.join(missing)}")
+            res["problems"].append(f"Size box template missing ({dept}): {', '.join(missing)}. Please contact Mr. Ovi.")
         if needs_logo:
             try:
                 _find_supplier_logo(group[0].get("Supplier_name", ""))
@@ -521,7 +571,7 @@ def generate_batch(rows: list, variant: str = "Regular", department: str = None)
     layout = load_layout()
     tcfg, pack, front_pat, needs_logo = _variant(layout, variant)
     if not rows:
-        raise SizeTagError("Data row nai.")
+        raise SizeTagError("No data rows found.")
     dept = _resolve_dept(rows, department)
 
     merged = fitz.open()
