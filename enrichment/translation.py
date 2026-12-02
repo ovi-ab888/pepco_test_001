@@ -7,38 +7,18 @@ import pandas as pd
 
 from enrichment.composition_care import build_language_composition
 
-# Sheet-er shob language column (EN + ei order-e product_name-e boshe)
-LANGUAGE_ORDER = [
-    'AL', 'BG', 'BiH', 'CZ', 'DE', 'EE',
-    'ES', 'GR', 'HR', 'HU', 'IT', 'LT',
-    'LV', 'MK', 'PL', 'PT', 'RO', 'RS',
-    'SI', 'SK', 'UA'
-]
+
+def _cap_first(text):
+    """Only the first letter becomes capital; the rest stays as it is."""
+    text = str(text).strip()
+    return text[:1].upper() + text[1:] if text else text
 
 
-def _is_blank(value) -> bool:
-    """None / NaN / khali / 'nan' text -> True.
-    (Pandas Series.get(key, default): key thakle-o cell khali hole NaN dey, default na —
-    tai .get-er default-er upor bhorsha kora jay na.)"""
-    if value is None:
-        return True
-    try:
-        if pd.isna(value):
-            return True
-    except (TypeError, ValueError):
-        pass
-    return str(value).strip().lower() in ("", "nan", "none")
-
-
-def _text(row, key, fallback) -> str:
-    """row[key] jodi bhora thake seta, nahole fallback (English product name)."""
-    value = row.get(key)
-    return str(fallback) if _is_blank(value) else str(value).strip()
-
-
-def missing_translations(translation_row) -> list:
-    """Google Sheet-er ei row-te kon kon language-er cell khali (UI warning-er jonno)."""
-    return [lang for lang in ['EN'] + LANGUAGE_ORDER if _is_blank(translation_row.get(lang))]
+def _clean_text(value, fallback):
+    """Return a usable string; fall back to product_name when the cell is blank/NaN/non-string."""
+    if not isinstance(value, str) or not value.strip():
+        return str(fallback)
+    return value
 
 
 def format_product_translations(product_name, translation_row, composition_ctx=None):
@@ -51,27 +31,35 @@ def format_product_translations(product_name, translation_row, composition_ctx=N
         'UA': " Імпортер приймає претензії. Термін придатності – необмежений, якщо продукт використовується за призначенням (якщо на упаковці або продукті не вказано термін придатності). Умови зберігання – Зберігати в сухому місці при кімнатній температурі.",
     }
 
-    en_text = _text(translation_row, 'EN', product_name)
+    en_text = _clean_text(translation_row.get('EN', product_name), product_name)
+    en_text = _cap_first(en_text)
     formatted.append(f"|EN| {en_text}")
 
-    es_text = _text(translation_row, 'ES', product_name)
     combined_lang = {
         'ES': (
-            f"{es_text} / {_text(translation_row, 'ES_CA', '')}"
-            if not _is_blank(translation_row.get('ES_CA'))
-            else es_text
+            f"{translation_row['ES']} / {translation_row['ES_CA']}"
+            if pd.notna(translation_row.get('ES_CA'))
+            else translation_row.get('ES')
         )
     }
 
-    language_order = LANGUAGE_ORDER
+    language_order = [
+        'AL', 'BG', 'BiH', 'CZ', 'DE', 'EE',
+        'ES', 'GR', 'HR', 'HU', 'IT', 'LT',
+        'LV', 'MK', 'PL', 'PT', 'RO', 'RS',
+        'SI', 'SK', 'UA'
+    ]
 
     components_data = composition_ctx["components_data"] if composition_ctx else []
 
     for lang in language_order:
-        if lang in combined_lang:
+        if lang in combined_lang and combined_lang[lang] is not None:
             text = combined_lang[lang]
         else:
-            text = _text(translation_row, lang, product_name)   # khali hole English naam (NaN / crash noy)
+            text = translation_row.get(lang, product_name)
+
+        text = _clean_text(text, product_name)
+        text = _cap_first(text)
 
         if components_data and lang in ['AL', 'MK']:
             comp_text = build_language_composition(
