@@ -11,6 +11,43 @@ WASHING_CODES = {
 }
 
 
+# ================================================================
+#  Garments Cad Type  ->  Care Instructions + Washing Code (ek-sathe)
+#  UI-te Cad Type select korle ei duita-i auto-select hoy.
+#
+#  "care"    = Care Instructions sheet-er EN column-er HUBOHU text
+#              (spelling/CAPS/full stop shob mile thakte hobe).
+#  "washing" = WASHING_CODES-er key ('1'..'15'). None dile Washing Code
+#              ager moto-i thake (change hoy na).
+#  care khali [] thakle Care Instructions-o change hoy na.
+#
+#  NOTUN Cad Type add korte: shudhu niche notun ekta entry din.
+# ================================================================
+CAD_TYPE_MAPPING = {
+    "Solid Garments": {
+        "washing": "9",   # TODO: Solid-er sothik Washing Code key din
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+            "Do not iron on print and applications",
+        ],
+    },
+    "AOP Garments": {
+        "washing": "9",   # TODO: AOP-er sothik Washing Code key din
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Do not dry in direct sunlight",
+            "Appearance of fabric improves after ironing",
+        ],
+    },
+    "Placement Print": {"washing": None, "care": []},   # pore add korben
+    "Denim":           {"washing": None, "care": []},   # pore add korben
+}
+CAD_TYPE_OPTIONS = list(CAD_TYPE_MAPPING.keys())
+
+
 # Key = classification type (classification.get_classification_type() er return)
 # Value = { PDF-er collection name : notun collection name }
 COLLECTION_MAPPING = {
