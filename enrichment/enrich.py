@@ -16,7 +16,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from enrichment.constants import WASHING_CODES
+from enrichment.constants import WASHING_CODES, CAD_TYPE_MAPPING, CAD_TYPE_OPTIONS
 from enrichment.data_loaders import load_product_translations
 from enrichment.classification import (
     map_item_class_to_dept_label,
@@ -94,6 +94,17 @@ def _order_columns(df):
     return df[first + rest]
 
 
+def _apply_cad_type():
+    """Garments Cad Type onujayi Care Instructions + Washing Code auto-set kore.
+    (selectbox-er on_change callback — widget banar AGE cholbe, tai state set kora safe)"""
+    m = CAD_TYPE_MAPPING.get(st.session_state.get("ui_cad")) or {}
+    if m.get("care"):
+        st.session_state["cc_care_inst_list"] = list(m["care"])
+    w = m.get("washing")
+    if w in WASHING_CODES:
+        st.session_state["ui_wash"] = w
+
+
 def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFrame:
     """base_df = extractor-er output. UI dekhay, notun column shoho df return kore.
     Kono reference data (Google Sheet) load na hole base_df-i (shudhu naming
@@ -116,7 +127,14 @@ def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFra
         pdf_item_name_en = re.sub(r"^\d+\.\s*", "", (first_row.get("Item_name_EN") or "").strip()).strip()
 
         # ============ Department / Product / Washing / PLN ============
-        c1, c2, c3, c4 = st.columns(4)
+        # Prothom bar (ba "Upload New File"-er por) default Cad Type-er mapping apply hobe
+        if "ui_wash" not in st.session_state:
+            st.session_state["ui_wash"] = "9" if "9" in WASHING_CODES else list(WASHING_CODES)[0]
+        if "ui_cad" not in st.session_state:
+            st.session_state["ui_cad"] = CAD_TYPE_OPTIONS[0]
+            _apply_cad_type()
+
+        c1, c2, c3, c4, c5 = st.columns(5)
 
         depts = translations_df["DEPARTMENT"].dropna().unique().tolist()
         default_dept = map_item_class_to_dept_label(pdf_item_class)
@@ -141,13 +159,21 @@ def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFra
             product_type = st.selectbox("Select Product Type", options=products, index=prod_idx, key="ui_product")
 
         wash_opts = list(WASHING_CODES.keys())
-        wash_idx = wash_opts.index("9") if "9" in wash_opts else 0
         with c3:
-            wash_key = st.selectbox("Select Washing Code", options=wash_opts, index=wash_idx, key="ui_wash")
+            wash_key = st.selectbox("Select Washing Code", options=wash_opts, key="ui_wash")
 
         with c4:
             pln_raw = st.text_input("Enter PLN Price", value=str(detected_pl or ""), key="ui_pln_price")
         pln_price = parse_pln_price(pln_raw)
+
+        with c5:
+            st.selectbox(
+                "Garments Cad Type", options=CAD_TYPE_OPTIONS, key="ui_cad",
+                on_change=_apply_cad_type,
+                help="Select korle Care Instructions + Washing Code auto-set hobe (manually change kora jabe).",
+            )
+        if not (CAD_TYPE_MAPPING.get(st.session_state.get("ui_cad")) or {}).get("care"):
+            st.caption("ℹ️ Ei Cad Type-er mapping ekhono add kora hoyni — Care Instructions manually select korun.")
 
         st.markdown("**Select DC Code**")
 
