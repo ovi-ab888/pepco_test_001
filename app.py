@@ -424,13 +424,18 @@ with st.expander("General Items", expanded=True):
         selected_labels.append("Care Label")
 
     # Main Size Label (Sizes + Item_name_English theke Pad auto-bechhe ney)
+    # Dropdown: Size Label / Heat Seal  (templates/Main Size Label/<Type>/)
     with gi_col5:
         include_main_size = st.checkbox("Main Size Label", key="chk_main_size_label")
+        main_size_variant = st.selectbox(
+            "Main Size Label Type", main_size_label.VARIANTS,
+            key="chk_main_size_variant", disabled=not include_main_size, label_visibility="collapsed",
+        )
     if include_main_size:
         label_options["Main Size Label"] = {
-            "generate": lambda rows: main_size_label.generate_batch(rows),
+            "generate": lambda rows, _v=main_size_variant: main_size_label.generate_batch(rows, _v),
             "template_path": None,
-            "template_name": "Main Size Label",
+            "template_name": "Main Size Label" if main_size_variant == "Size Label" else main_size_variant,
         }
         selected_labels.append("Main Size Label")
 
