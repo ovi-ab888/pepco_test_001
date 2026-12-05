@@ -411,12 +411,17 @@ with st.expander("General Items", expanded=True):
 
     with gi_col4:
         include_care = st.checkbox("Care Label", key="chk_care_label", disabled=bool(_care_missing))
+        # Extra line: SHRINKAGE line-er niche, Made in Bangladesh-er upore boshbe
+        care_extra_line = st.selectbox(
+            "Care Label Extra Line", care_label.EXTRA_LINE_OPTIONS,
+            key="care_extra_line", disabled=not include_care, label_visibility="collapsed",
+        )
         if _care_missing:
             st.caption("Care Label-er jonno table-e ei column-gulo lagbe (ekhono khali/nei): "
                        f"{', '.join(_care_missing)}")
     if include_care and not _care_missing:
         label_options["Care Label"] = {
-            "generate": lambda rows: care_label.generate_batch_pdf(rows),
+            "generate": lambda rows, _x=care_extra_line: care_label.generate_batch_pdf(rows, extra_line=_x),
             "template_path": None,
             "template_name": "Care Label",
             "per_row": True,   # 1 row = 1 size; care_label nijei Pad-e group kore
