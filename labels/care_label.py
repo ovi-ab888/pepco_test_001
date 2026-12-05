@@ -78,6 +78,18 @@ REQUIRED_COLUMNS = ["cm_size", "barcode", "SKU", "washing_code", "Composition_Ca
 
 _EPS = 0.05  # tolerance when comparing baselines (pt)
 
+# Extra line: SHRINKAGE (Skupljanje) line-er por, "Made in Bangladesh" block-er age (UI dropdown)
+EXTRA_LINE_NONE = "............."          # default = kono extra line na
+EXTRA_LINE_OPTIONS = [EXTRA_LINE_NONE, "2 Part set", "3 Part set", "4 Part set",
+                      "5 Part set", "2 Pack", "part of 2 Pack"]
+EXTRA_LINE_COLUMN = "Care_Extra_Line"      # row key (app.py generate_batch diye bosay)
+
+
+def clean_extra_line(value) -> str:
+    """Dropdown value -> text to print ('' if nothing / the '.............' default)."""
+    s = _s(value).strip()
+    return "" if s in ("", EXTRA_LINE_NONE) else s
+
 
 class CareLabelOverflow(ValueError):
     """Composition_Care is longer than the Pad can hold."""
@@ -367,6 +379,33 @@ class _Pour:
         self.y, self.last_used = y, self.idx
         self.pend = gap_lines * self.pitch
 
+    def _block_span(self, n_skup, gap_a, n_extra):
+        return (n_skup - 1) + (gap_a + 1) + (n_extra - 1)   # in line pitches
+
+    def fits_block_at_bottom(self, n_skup, gap_a, n_extra=1):
+        """True if [Skupljanje, gap_a blank lines, extra line] can sit at the bottom of the
+        current panel and still leave one blank gap above it."""
+        p = self.panels[self.idx]
+        y_first = p["last_baseline"] - self._block_span(n_skup, gap_a, n_extra) * self.pitch
+        if y_first < p["first_baseline"] - _EPS:
+            return False
+        return self.y is None or y_first >= self.y + self.pitch + self.blank - _EPS
+
+    def pin_block_bottom(self, skup, gap_a, extra, gap_b):
+        """Extra line on the last baseline of the panel, Skupljanje gap_a blank lines above it.
+        Then gap_b blank lines are pending before whatever follows (Made in ...)."""
+        p = self.panels[self.idx]
+        y = p["last_baseline"] - self._block_span(len(skup), gap_a, len(extra)) * self.pitch
+        lst = self.out[p["name"]]
+        for ln in skup:
+            lst.append((y, ln))
+            y += self.pitch
+        y += gap_a * self.pitch
+        for ln in extra:
+            lst.append((y, ln))
+            y += self.pitch
+        self.y, self.last_used, self.pend = y - self.pitch, self.idx, gap_b * self.pitch
+
     def last_baseline_used(self):
         if self.last_used < 0:
             return None
@@ -399,11 +438,19 @@ def _place_tail(pour, tail, comp):
         pour.put(ln)
 
 
-def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
+def gap_a_default(comp):
+    return comp.get("extra_gap_before_lines", 2)
+
+
+def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels, extra_lines=None):
     """
     Returns (flow, last_idx): flow = {panel_name: [(baseline, text), ...]},
     last_idx = index (in `panels`) of the LAST panel that is needed
     (it also has room at the bottom for the @ customer@pepco.eu artwork).
+
+    extra_lines (optional, e.g. ["2 Part set"]) go BETWEEN the Skupljanje line and the
+    Made in Bangladesh block: Skupljanje, `extra_gap_before_lines` blank lines (default 2),
+    extra line, `extra_gap_after_lines` blank lines (default 2), Made in ...
     """
     comp = mapping["composition"]
     pour = _Pour(panels, comp)
@@ -413,9 +460,19 @@ def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
 
     skup = _trim_blank(skup_lines)
     tail = _trim_blank(tail_lines)
+    extra = _trim_blank(extra_lines or [])
     if skup and tail:
         gap = comp.get("skupljanje_gap_lines", 5)
-        if pour.fits_at_bottom():
+        gap_a = comp.get("extra_gap_before_lines", 2)
+        gap_b = comp.get("extra_gap_after_lines", 2)
+        gap_min = comp.get("skupljanje_gap_min_lines", 1)
+
+        if extra and pour.fits_block_at_bottom(len(skup), gap_a, len(extra)):
+            # Skupljanje + 2 blank + extra line sit together at the bottom of the panel
+            # where the care text ends; Made in / Produced by continue in the next panel.
+            pour.pin_block_bottom(skup, gap_a, extra, gap_b)
+            _place_tail(pour, tail, comp)
+        elif not extra and pour.fits_at_bottom():
             # normal case: Skupljanje sits at the bottom of the panel where the care
             # text ends; Made in / Produced by continue in the next panel.
             for ln in skup:
@@ -423,30 +480,42 @@ def flow_into_panels(care_lines, skup_lines, tail_lines, mapping, panels):
             _place_tail(pour, tail, comp)
         else:
             # care text fills its panel completely: do NOT waste a whole panel for one
-            # line. Skupljanje goes to the top of the next panel, then `gap` blank
-            # lines, then Made in / Produced by follow in the same panel. If the
-            # "Produced by ... Виробник:" heading would then be split over two panels,
-            # the gap is reduced (down to skupljanje_gap_min_lines) so it stays together.
+            # line. Skupljanje goes to the top of the next panel (then the extra line, if
+            # any), then `gap` blank lines, then Made in / Produced by follow in the same
+            # panel. If the "Produced by ... Виробник:" heading would then be split over
+            # two panels, the gap is reduced (down to skupljanje_gap_min_lines) so it
+            # stays together.
+            start_gap = gap_b if extra else gap
             best = None
-            for g in range(gap, comp.get("skupljanje_gap_min_lines", 1) - 1, -1):
+            for g in range(start_gap, gap_min - 1, -1):
                 trial = copy.deepcopy(pour)
                 trial._next_panel()
                 start_idx = trial.idx
                 for ln in skup:
                     trial.put(ln)
+                if extra:
+                    trial.pend = gap_a * trial.pitch
+                    for ln in extra:
+                        trial.put(ln)
                 trial.pend = g * trial.pitch
                 _place_tail(trial, tail, comp)
                 if trial.block_idx is None or trial.block_idx == start_idx:
                     best = trial
                     break
-                if g == gap:
+                if g == start_gap:
                     best = trial        # fallback: the configured gap
+            if best is None:            # gap_min > start_gap (config) -> use the configured gap
+                best = trial
             pour = best
     else:
         # no Made-in block (or no Skupljanje line): everything just flows
         for ln in skup:
             pour.put("")
             pour.put(ln)
+        if extra:
+            pour.pend += gap_a_default(comp) * pour.pitch
+            for ln in extra:
+                pour.put(ln)
         if tail:
             pour.put("")
             _place_tail(pour, tail, comp)
@@ -597,8 +666,10 @@ def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts
     care_text, skup_text, tail_text = split_composition(group_rows[0].get("Composition_Care", ""), comp)
     wrap = lambda t: wrap_composition(t, fonts, comp["font_size"], comp["wrap_width"],
                                       comp.get("wide_prefixes", ()), comp.get("wide_width"))
+    extra_txt = clean_extra_line(group_rows[0].get(EXTRA_LINE_COLUMN, ""))
     flow, last_idx = flow_into_panels(wrap(care_text), wrap(skup_text), wrap(tail_text),
-                                      mapping, panels)   # may raise CareLabelOverflow
+                                      mapping, panels,
+                                      extra_lines=wrap(extra_txt) if extra_txt else None)   # may raise CareLabelOverflow
 
     fonts.register(page)
     _fill_pad_header(page, group_rows, mapping)
@@ -638,17 +709,20 @@ def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts
     return data
 
 
-def generate_batch(rows: list, config_path=CONFIG_PATH) -> list:
-    """List of Pad PDF bytes, one per group."""
+def generate_batch(rows: list, config_path=CONFIG_PATH, extra_line: str = "") -> list:
+    """List of Pad PDF bytes, one per group. `extra_line` = UI dropdown value
+    (printed between the Skupljanje line and Made in Bangladesh)."""
+    extra_line = clean_extra_line(extra_line)
+    rows = [dict(r, **{EXTRA_LINE_COLUMN: extra_line}) for r in rows]
     mapping = load_mapping(config_path)
     fonts = _Fonts()
     return [generate_pad_for_group(g, mapping, fonts) for g in group_rows_for_pads(rows, mapping)]
 
 
-def generate_batch_pdf(rows: list, config_path=CONFIG_PATH) -> bytes:
+def generate_batch_pdf(rows: list, config_path=CONFIG_PATH, extra_line: str = "") -> bytes:
     """Same as generate_batch(), merged into ONE multi-page PDF."""
     out = fitz.open()
-    for pad_bytes in generate_batch(rows, config_path):
+    for pad_bytes in generate_batch(rows, config_path, extra_line):
         src = fitz.open("pdf", pad_bytes)
         out.insert_pdf(src)
         src.close()
