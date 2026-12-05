@@ -643,9 +643,20 @@ def group_rows_for_pads(rows: list, mapping: dict = None) -> list:
 def pick_pad_for_group(n_units: int, mapping: dict) -> dict:
     """Smallest Pad template that has enough Front side 1 slots."""
     for pad in sorted(mapping["pads"], key=lambda p: p["max_units"]):
+        if pad.get("overflow_only"):
+            continue                     # only used when the text overflows (see below)
         if n_units <= pad["max_units"]:
             return pad
     raise ValueError(f"No Care Label Pad template holds {n_units} sizes")
+
+
+def pick_overflow_pad(n_units: int, mapping: dict, current: dict):
+    """Bigger Pad (more rows) to retry with when the text does not fit `current`.
+    Marked "overflow_only": true in the mapping (Pad 4). None if there is none."""
+    for pad in sorted(mapping["pads"], key=lambda p: p["max_units"]):
+        if pad.get("overflow_only") and n_units <= pad["max_units"] and pad is not current:
+            return pad
+    return None
 
 
 def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts = None) -> bytes:
@@ -657,6 +668,17 @@ def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts
     fonts = fonts or _Fonts()
 
     pad_cfg = pick_pad_for_group(len(group_rows), mapping)
+    try:
+        return _build_pad(group_rows, mapping, fonts, pad_cfg)
+    except CareLabelOverflow:
+        big = pick_overflow_pad(len(group_rows), mapping, pad_cfg)
+        if big is None:
+            raise
+        return _build_pad(group_rows, mapping, fonts, big)   # Pad 4: raises again if still too long
+
+
+def _build_pad(group_rows: list, mapping: dict, fonts: _Fonts, pad_cfg: dict) -> bytes:
+    """Build ONE Pad page with the given Pad template config."""
     pad_doc = fitz.open(_find_template(pad_cfg["template"]))
     page = pad_doc[0]
     comp = mapping["composition"]
@@ -667,9 +689,13 @@ def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts
     wrap = lambda t: wrap_composition(t, fonts, comp["font_size"], comp["wrap_width"],
                                       comp.get("wide_prefixes", ()), comp.get("wide_width"))
     extra_txt = clean_extra_line(group_rows[0].get(EXTRA_LINE_COLUMN, ""))
-    flow, last_idx = flow_into_panels(wrap(care_text), wrap(skup_text), wrap(tail_text),
-                                      mapping, panels,
-                                      extra_lines=wrap(extra_txt) if extra_txt else None)   # may raise CareLabelOverflow
+    try:
+        flow, last_idx = flow_into_panels(wrap(care_text), wrap(skup_text), wrap(tail_text),
+                                          mapping, panels,
+                                          extra_lines=wrap(extra_txt) if extra_txt else None)
+    except CareLabelOverflow:
+        pad_doc.close()
+        raise
 
     fonts.register(page)
     _fill_pad_header(page, group_rows, mapping)
