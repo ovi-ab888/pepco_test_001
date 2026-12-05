@@ -42,25 +42,61 @@ WASHING_CODES = {
 # ================================================================
 CAD_TYPE_MAPPING = {
     "Solid Garments": {
-        "washing": "9",   # TODO: Solid-er sothik Washing Code key din
+        "washing": "9",
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+            "Appearance of fabric improves after ironing",
+        ],
+    },
+    "Solid Denim Garments": {
+        "washing": "9",
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+            "Appearance of fabric improves after ironing",
+            "TO AVOID PERMANENT COLOUR TRANSFER , AVOID CONTACT WITH LIGHT COLOURED FABRICS AND UPHOLSTERY",
+        ],
+    },
+    "Placement Print Garments": {
+        "washing": "9",
         "care": [
             "Wash before use",
             "WASH SEPARATELY WITH SIMILAR COLOURS",
             "Wash and iron inside-out",
             "Do not iron on print and applications",
-        ],
-    },
-    "AOP Garments": {
-        "washing": "9",   # TODO: AOP-er sothik Washing Code key din
-        "care": [
-            "Wash before use",
-            "WASH SEPARATELY WITH SIMILAR COLOURS",
-            "Do not dry in direct sunlight",
             "Appearance of fabric improves after ironing",
         ],
     },
-    "Placement Print": {"washing": None, "care": []},   # pore add korben
-    "Denim":           {"washing": None, "care": []},   # pore add korben
+    "AOP Garments": {
+        "washing": "7",
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+            "Appearance of fabric improves after ironing",
+        ],
+    },
+    "AOP Placement Print Garments": {
+        "washing": "7",
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+            "Do not iron on print and applications",
+            "Appearance of fabric improves after ironing",
+        ],
+    },
+    "Muslin Garments": {
+        "washing": "16",
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+        ],
+    },
 }
 CAD_TYPE_OPTIONS = list(CAD_TYPE_MAPPING.keys())
 
