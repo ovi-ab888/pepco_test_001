@@ -5,9 +5,26 @@
 # ================================================================
 
 WASHING_CODES = {
-    '1': '১২৩৪৫', '2': '১৪৭৮৫', '3': 'djnst', '4': 'djnpt', '5': 'djnqt',
-    '6': 'djnqt', '7': 'gjnpt', '8': 'gjnpu', '9': 'gjnqt', '10': 'gjnqu',
-    '11': 'ijnst', '12': 'ijnsu', '13': 'ijnpu', '14': 'ijnsv', '15': 'djnsw'
+    '1': 'yjnst',
+    '2': 'yjnpt',
+    '3': 'djnst',
+    '4': 'djnpt',
+    '5': 'djnqt',
+    '6': 'djnqu',
+    '7': 'gjnpt',
+    '8': 'gjnpu',
+    '9': 'gjnqt',
+    '10': 'gjnqu',
+    '11': 'ijnst',
+    '12': 'ijnsu',
+    '13': 'ijnpu',
+    '14': 'ijnsv',
+    '15': 'djnstw',
+    '16': 'gjnpt',
+    '17': 'djnst',
+    '18': 'djnpt',
+    '19': 'yjnst',
+    '20': 'cjnst',
 }
 
 
