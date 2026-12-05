@@ -46,9 +46,24 @@
         96.4,
         201.3
       ]
+    },
+    {
+      "template": "carelabelpad4",
+      "max_units": 7,
+      "columns": 8,
+      "rows": 4,
+      "overflow_only": true,
+      "origin": [
+        82.8,
+        142.5
+      ],
+      "pitch": [
+        96.4,
+        201.3
+      ]
     }
   ],
-  "_pads_comment": "Row 1 of a Pad = the Front side 1 slots (one per size) + Back side 1 directly after the last size (empty cells after it stay empty). Pad 1: 1-5 sizes, Pad 2_1: 6 sizes, Pad 3: 7 sizes (columns = max_units + 1). More sizes -> another Pad page.",
+  "_pads_comment": "Row 1 of a Pad = the Front side 1 slots (one per size) + Back side 1 directly after the last size (empty cells after it stay empty). Pad 1: 1-5 sizes, Pad 2_1: 6 sizes, Pad 3: 7 sizes (columns = max_units + 1). More sizes -> another Pad page. Pad 4 (overflow_only) = Pad 3 + one more row; used automatically ONLY when the text does not fit Pad 1/2_1/3 (1-7 sizes).",
   "templates": {
     "front1": "1stlabelfrontside",
     "back1": "1stlabelbackside",
