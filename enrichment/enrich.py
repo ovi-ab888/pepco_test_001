@@ -22,6 +22,7 @@ from enrichment.classification import (
     map_item_class_to_dept_label,
     modify_collection,
     map_collection_name,
+    detect_gender_from_name,
 )
 from enrichment.translation import format_product_translations, missing_translations
 from enrichment.price_helpers import parse_pln_price, apply_price_columns
@@ -65,8 +66,8 @@ def build_dc_code(selected) -> str:
 _HIDDEN_COLS = ["Item_name_EN", "_dc_detected"]
 
 
-def _get_dept_value(item_class):
-    """Item_classification -> BABY / KIDS / TEENS / WOMEN / MEN."""
+def _get_dept_value(item_class, item_name_en=""):
+    """Item_classification (+ Item name English) -> BABY / KIDS / TEENS / WOMEN / MEN."""
     ic = (item_class or "").lower()
     if any(x in ic for x in ["baby boys", "baby girls"]):
         return "BABY"
@@ -78,6 +79,9 @@ def _get_dept_value(item_class):
         return "WOMEN"
     if "mens outerwear" in ic:
         return "MEN"
+    if "adult nightwear" in ic:
+        g = detect_gender_from_name(item_name_en)
+        return "WOMEN" if g == "Women" else "MEN" if g == "Mens" else ""
     return ""
 
 
@@ -137,7 +141,13 @@ def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFra
         c1, c2, c3, c4, c5 = st.columns(5)
 
         depts = translations_df["DEPARTMENT"].dropna().unique().tolist()
-        default_dept = map_item_class_to_dept_label(pdf_item_class)
+        default_dept = map_item_class_to_dept_label(pdf_item_class, pdf_item_name_en)
+        # Notun PDF upload hole Department + Product Type abar auto-select hobe
+        _dept_sig = (str(first_row.get("Order_ID", "")), str(pdf_item_class), pdf_item_name_en)
+        if st.session_state.get("_ui_dept_sig") != _dept_sig:
+            st.session_state.pop("ui_dept", None)
+            st.session_state.pop("ui_product", None)
+            st.session_state["_ui_dept_sig"] = _dept_sig
         dept_idx = 0
         if default_dept:
             for i, d in enumerate(depts):
@@ -211,7 +221,9 @@ def enrich_dataframe(base_df: pd.DataFrame, detected_pl: str = "") -> pd.DataFra
         composition_ctx = render_composition_care_section()
 
     # ============ Column enrichment ============
-    df["Dept"] = df["Item_classification"].apply(_get_dept_value)
+    df["Dept"] = df.apply(
+        lambda r: _get_dept_value(r.get("Item_classification", ""), r.get("Item_name_EN", "")), axis=1
+    )
     df["Cotton"] = composition_ctx["cotton_value"]
     df["Collection"] = df.apply(
         lambda r: modify_collection(r["Collection"], r.get("Item_classification", "")), axis=1
