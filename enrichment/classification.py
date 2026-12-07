@@ -4,7 +4,20 @@
 #  (Ported as-is from SS27 classification.py — shudhu import path
 #  "constants" -> "enrichment.constants" e change kora hoyeche.)
 # ================================================================
+import re
+
 from enrichment.constants import COLLECTION_MAPPING
+
+
+def detect_gender_from_name(item_name_en):
+    """Item name English theke Women / Mens bojha (shudhu 'Adult nightwear'-er jonno dorkar).
+    'Women's' er bhitore 'men' ache, tai age Women check kora hoy + word boundary."""
+    n = (item_name_en or "").lower()
+    if re.search(r"\b(women|womens|woman|womans|ladies|lady)\b", n):
+        return "Women"
+    if re.search(r"\b(men|mens|man|male)\b", n):
+        return "Mens"
+    return None
 
 
 def get_classification_type(item_class):
@@ -35,7 +48,7 @@ def get_classification_type(item_class):
     return None
 
 
-def map_item_class_to_dept_label(item_class):
+def map_item_class_to_dept_label(item_class, item_name_en=None):
     """Map item_class text to UI Department names."""
     if not item_class:
         return None
@@ -61,8 +74,11 @@ def map_item_class_to_dept_label(item_class):
     ]):
         return "Girls"
 
-    if 'ladies outerwear' in ic or 'adult nightwear' in ic:
+    if 'ladies outerwear' in ic:
         return "Women"
+    if 'adult nightwear' in ic:
+        # Men ba Women duitai hote pare — Item name English theke thik hobe
+        return detect_gender_from_name(item_name_en)
     if 'mens outerwear' in ic:
         return "Mens"
     return None
