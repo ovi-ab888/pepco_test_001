@@ -34,6 +34,7 @@ import labels.hangtag_front as hangtag_front  # Hangtag front variants (Single /
 import labels.hangtag_pad as hangtag_pad  # Hangtag (Front+Back+Pad) — table theke data
 import labels.care_label as care_label  # Care Label (Front1 + Composition flow + Pad) — table theke data
 import labels.main_size_label as main_size_label  # Main Size Label (Pad auto: Baby/KIDS/OLDER/MEN & WOMEN)
+import labels.utag as utag_label  # Utag (Pad 4x2, per-size panel)
 import extractor
 from enrichment.enrich import enrich_dataframe
 
@@ -450,6 +451,17 @@ with st.expander("Benefite Tag and Sticker", expanded=False):
     if not sticker_types:
         st.caption("No Benefite templates found yet in templates/Benefite/.")
     for sticker_type in sticker_types:
+        if sticker_type == "Utag":
+            # Utag: alada module (labels/utag.py) — Pad + per-size panel
+            if st.checkbox("Utag", key="chk_benefite_Utag"):
+                label_options["Utag"] = {
+                    "generate": utag_label.generate_batch,
+                    "template_path": None,
+                    "template_name": "Utag",
+                    "per_row": True,   # shob size ek sathe lage
+                }
+                selected_labels.append("Utag")
+            continue
         if benefite_label.is_pad_type(sticker_type):
             # Pad-type (Hanger Sticker): one Pad page per size found in Sizes
             checked = st.checkbox(sticker_type, key=f"chk_benefite_{sticker_type}")
