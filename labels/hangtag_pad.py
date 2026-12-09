@@ -25,7 +25,10 @@ data-driven). Buyer/Product/Measurement are fixed template text.
 import fitz  # PyMuPDF
 import json
 import os
+import sys
 
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from engine.label_engine import expand_header_stack
 from labels import hangtag_front as hf
 from labels import hangtag_back as hb
 
@@ -57,7 +60,13 @@ def fill_pad_header(page, row, mapping):
         page.insert_font(fontfile=TAHOMA_FONT_PATH, fontname="tahoma")
         fontname = "tahoma"
 
-    for field in mapping.get("header", []):
+    # dynamic ORDER ID / ITEM / STYLE CODE / COLOR header (engine/label_engine.py)
+    row, fields = expand_header_stack(row, mapping.get("header", []))
+    for field in fields:
+        if field.get("type") == "fixed_text":
+            page.insert_text((field["x"], field["y"]), field["text"], fontsize=field["font_size"],
+                              fontname=fontname, color=BLACK)
+            continue
         value = row.get(field["name"], "")
         if value:
             text = f"{field.get('prefix', '')}{value}"
