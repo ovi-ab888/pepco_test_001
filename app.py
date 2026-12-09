@@ -35,6 +35,7 @@ import labels.hangtag_pad as hangtag_pad  # Hangtag (Front+Back+Pad) — table t
 import labels.care_label as care_label  # Care Label (Front1 + Composition flow + Pad) — table theke data
 import labels.main_size_label as main_size_label  # Main Size Label (Pad auto: Baby/KIDS/OLDER/MEN & WOMEN)
 import labels.utag as utag_label  # Utag (Pad 4x2, per-size panel)
+import labels.kvi_size as kvi_size_label  # KVI Size Sticker (dept-wise Pad, per-size sticker)
 import extractor
 from enrichment.enrich import enrich_dataframe
 
@@ -451,6 +452,17 @@ with st.expander("Benefite Tag and Sticker", expanded=False):
     if not sticker_types:
         st.caption("No Benefite templates found yet in templates/Benefite/.")
     for sticker_type in sticker_types:
+        if sticker_type == "KVI Size Sticker":
+            # KVI Size Sticker: alada module (labels/kvi_size.py) — dept-wise Pad + per-size sticker
+            if st.checkbox("KVI Size Sticker", key="chk_benefite_KVI"):
+                label_options["KVI Size Sticker"] = {
+                    "generate": kvi_size_label.generate_batch,
+                    "template_path": None,
+                    "template_name": "KVI Size Sticker",
+                    "per_row": True,   # shob size ek sathe lage
+                }
+                selected_labels.append("KVI Size Sticker")
+            continue
         if sticker_type == "Utag":
             # Utag: alada module (labels/utag.py) — Pad + per-size panel
             if st.checkbox("Utag", key="chk_benefite_Utag"):
