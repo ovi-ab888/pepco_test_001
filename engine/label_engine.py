@@ -237,8 +237,115 @@ def expand_tc_barcode_variants(row: dict, max_variants: int = 7) -> list:
     return variants if variants else [row]
 
 
+# ============ Dynamic header stack (ORDER ID / ITEM / STYLE CODE / COLOR) ============
+# pad_header_mapping.json-e type="header_stack" ekta entry thakle template-e
+# ORDER ID / ITEM / STYLE CODE / COLOR label baked thakte hobe NA — code label gulo
+# boshay. Order_ID ("A+B+C") lomba hole 2+ line-e bhenge jay, niche er line gulo
+# (ITEM, STYLE CODE, COLOR, Sizes) proti extra line-e 1 line kore niche jay.
+# "enabled": false dile ager moto (template-e label baked) cholbe.
+
+def _resolve_font(font_key):
+    """(fontname, fontfile) — fill_single_label-er moto same fallback."""
+    if font_key in FONTS and os.path.exists(FONTS[font_key]):
+        return font_key, FONTS[font_key]
+    return BUILTIN_FONTS.get(font_key, "helv"), None
+
+
+def _text_len(text, font_key, font_size):
+    fontname, fontfile = _resolve_font(font_key)
+    try:
+        if fontfile:
+            return fitz.Font(fontfile=fontfile).text_length(text, fontsize=font_size)
+        return fitz.get_text_length(text, fontname=fontname, fontsize=font_size)
+    except Exception:
+        return len(text) * font_size * 0.55
+
+
+def _wrap_plus(text, font_key, font_size, max_w):
+    """'A+B+C' ke '+' er jaygay bhenge line-e bhag kore (1 line <= max_w pt)."""
+    parts = [p.strip() for p in str(text).split("+") if p.strip()]
+    if not parts:
+        return [""]
+    lines, cur = [], ""
+    for i, part in enumerate(parts):
+        piece = part + ("+" if i < len(parts) - 1 else "")
+        if cur and _text_len(cur + piece, font_key, font_size) > max_w:
+            lines.append(cur)
+            cur = piece
+        else:
+            cur += piece
+    lines.append(cur)
+    return lines
+
+
+def expand_header_stack(row: dict, field_config: list):
+    """(row, field_config) -> (new_row, new_config). header_stack entry na thakle ba
+    enabled=false hole kichu change kore na."""
+    spec = next((f for f in field_config
+                 if isinstance(f, dict) and f.get("type") == "header_stack"), None)
+    rest = [f for f in field_config if f is not spec]
+    if spec is None:
+        return row, field_config
+    if not spec.get("enabled", True):
+        return row, rest
+
+    labels = spec.get("labels", ["ORDER ID", "ITEM", "STYLE CODE", "COLOR"])
+    fields = spec.get("fields", ["Order_ID", "Style", "Supplier_product_code", "Colour"])
+    wrap_field = spec.get("wrap_field", "Order_ID")
+    follow = set(spec.get("follow", ["Sizes", "Size"]))
+    gap = spec.get("line_gap", 15)
+    max_w = spec.get("max_width", 285)
+    lfont = spec.get("label_font", "tahoma")
+    lsize = spec.get("label_font_size", 9)
+    label_x = spec.get("label_x", 31.8)
+    colon_x = spec.get("colon_x", 89.1)
+
+    stack = sorted((f for f in rest if f.get("name") in fields), key=lambda f: f["y"])
+    if not stack:
+        return row, rest
+
+    new_row = dict(row)
+    new_cfg = [f for f in rest if f not in stack]
+    wrap_entry = next((f for f in stack if f.get("name") == wrap_field), None)
+
+    lines = [""]
+    if wrap_entry is not None:
+        lines = _wrap_plus(_clean(row.get(wrap_field)), wrap_entry.get("font", "tahoma"),
+                           wrap_entry.get("font_size", 9), max_w)
+    extra = (len(lines) - 1) * gap
+
+    for k, f in enumerate(stack):
+        y = f["y"] + (0 if k == 0 else extra)
+        if k < len(labels):
+            new_cfg.append({"type": "fixed_text", "text": labels[k], "x": label_x, "y": y,
+                            "font": lfont, "font_size": lsize})
+            new_cfg.append({"type": "fixed_text", "text": ":", "x": colon_x, "y": y,
+                            "font": lfont, "font_size": lsize})
+        if f is wrap_entry:
+            for i, line in enumerate(lines):
+                key = f"__hdr_line_{i}"
+                new_row[key] = line
+                e = dict(f)
+                e["name"], e["y"] = key, f["y"] + i * gap
+                e["prefix"], e["suffix"] = "", ""
+                new_cfg.append(e)
+        else:
+            e = dict(f)
+            e["y"] = y
+            new_cfg.append(e)
+
+    out = []
+    for f in new_cfg:
+        if f.get("name") in follow and "y" in f:
+            f = dict(f)
+            f["y"] += extra
+        out.append(f)
+    return new_row, out
+
+
 def fill_single_label(template_path: str, row: dict, field_config: list) -> bytes:
     """Fill ONE label (one Excel row) onto a copy of the template. Returns PDF bytes."""
+    row, field_config = expand_header_stack(row, field_config)   # dynamic ORDER ID/ITEM/STYLE CODE/COLOR header
     doc = fitz.open(template_path)
     page = doc[0]
 
