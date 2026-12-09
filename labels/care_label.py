@@ -65,7 +65,12 @@ import json
 import os
 import re
 
+import sys
+
 import fitz  # PyMuPDF
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from engine.label_engine import expand_header_stack
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 CONFIG_PATH = os.path.join(BASE_DIR, "config", "care_label_mapping.json")
@@ -598,13 +603,28 @@ def _fill_pad_header(page, rows, mapping):
         pass
     fontname = "tahoma" if tahoma else "helv"
 
-    for field in mapping.get("header", []):
+    header = mapping.get("header", [])
+    hrow = {}
+    for field in header:
+        if "name" not in field:
+            continue
         vals = [_s(r.get(field["name"])).strip() for r in rows]
         vals = [v for v in vals if v]
         if not vals:
             continue
         sep = field.get("join_unique")
-        value = sep.join(dict.fromkeys(vals)) if sep else vals[0]
+        hrow[field["name"]] = sep.join(dict.fromkeys(vals)) if sep else vals[0]
+
+    # dynamic ORDER ID / ITEM / STYLE CODE / COLOR header (engine/label_engine.py)
+    hrow, fields = expand_header_stack(hrow, header)
+    for field in fields:
+        if field.get("type") == "fixed_text":
+            page.insert_text((field["x"], field["y"]), field["text"], fontsize=field["font_size"],
+                             fontname=fontname, color=BLACK)
+            continue
+        value = hrow.get(field["name"])
+        if not value:
+            continue
         page.insert_text((field["x"], field["y"]), value, fontsize=field["font_size"],
                          fontname=fontname, color=BLACK)
 
