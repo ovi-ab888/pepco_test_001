@@ -150,7 +150,7 @@
       "label_font": "tahoma",
       "label_font_size": 8,
       "line_gap": 11.7,
-      "max_width": 170
+      "ids_per_line": 6
     },
     {
       "name": "Order_ID",
