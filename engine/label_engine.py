@@ -261,11 +261,16 @@ def _text_len(text, font_key, font_size):
         return len(text) * font_size * 0.55
 
 
-def _wrap_plus(text, font_key, font_size, max_w):
-    """'A+B+C' ke '+' er jaygay bhenge line-e bhag kore (1 line <= max_w pt)."""
+def _wrap_plus(text, font_key, font_size, max_w, per_line=None):
+    """'A+B+C' ke '+' er jaygay bhenge line-e bhag kore.
+    per_line dile: 1 line-e ta ID (jemon 6). Na dile: 1 line <= max_w pt."""
     parts = [p.strip() for p in str(text).split("+") if p.strip()]
     if not parts:
         return [""]
+    if per_line:
+        n = max(int(per_line), 1)
+        return ["+".join(parts[i:i + n]) + ("+" if i + n < len(parts) else "")
+                for i in range(0, len(parts), n)]
     lines, cur = [], ""
     for i, part in enumerate(parts):
         piece = part + ("+" if i < len(parts) - 1 else "")
@@ -295,6 +300,7 @@ def expand_header_stack(row: dict, field_config: list):
     follow = set(spec.get("follow", ["Sizes", "Size"]))
     gap = spec.get("line_gap", 15)
     max_w = spec.get("max_width", 285)
+    per_line = spec.get("ids_per_line")      # jemon 6 => 1 line-e 6 ta Order ID
     lfont = spec.get("label_font", "tahoma")
     lsize = spec.get("label_font_size", 9)
     label_x = spec.get("label_x", 31.8)
@@ -311,7 +317,7 @@ def expand_header_stack(row: dict, field_config: list):
     lines = [""]
     if wrap_entry is not None:
         lines = _wrap_plus(_clean(row.get(wrap_field)), wrap_entry.get("font", "tahoma"),
-                           wrap_entry.get("font_size", 9), max_w)
+                           wrap_entry.get("font_size", 9), max_w, per_line)
     extra = (len(lines) - 1) * gap
 
     for k, f in enumerate(stack):
