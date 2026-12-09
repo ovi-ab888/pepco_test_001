@@ -84,7 +84,7 @@ TEMPLATE_PATH = None
 
 # sticker types whose variant files should be auto-matched against each
 # row's Sizes value, rather than picked manually via dropdown
-AUTO_SIZE_TYPES = {"KVI Size Sticker", "Utag"}
+AUTO_SIZE_TYPES = {"KVI Size Sticker"}   # Utag ekhon alada: labels/utag.py
 
 # sticker types that are a Pad + one small sticker per size
 # {type folder name: pad file name inside that folder}
