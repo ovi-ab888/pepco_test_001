@@ -1,0 +1,26 @@
+{
+  "_comment": "KVI Size Sticker: dept-wise Pad file + slot position (Pad_for_mapping.pdf theke, PDF points, top-left origin). slots = [x0, y0] bam theke dan. Pad-e outline na thakleo ei position-e sticker boshe. Alias = data-r Dept column-er shobdo.",
+  "departments": {
+    "KIDS": {
+      "aliases": ["KIDS"],
+      "pad": "KIDS_Pad.pdf",
+      "slot_w": 51.02,
+      "slot_h": 340.16,
+      "slots": [[213.19, 207.99], [285.41, 207.99], [357.62, 207.99], [433.24, 207.99], [505.46, 207.99], [577.68, 207.99]]
+    },
+    "OLDER": {
+      "aliases": ["OLDER", "TEENS"],
+      "pad": "OLDER_Pad.pdf",
+      "slot_w": 51.02,
+      "slot_h": 396.85,
+      "slots": [[179.56, 229.16], [255.21, 229.16], [330.15, 229.16], [405.01, 229.16], [480.66, 229.16], [556.30, 229.16], [631.25, 229.16]]
+    },
+    "MEN_WOMEN": {
+      "aliases": ["MEN", "WOMEN"],
+      "pad": "MEN_WOMEN_Pad.pdf",
+      "slot_w": 51.02,
+      "slot_h": 737.01,
+      "slots": [[161.62, 213.71], [244.88, 213.71], [328.12, 213.71], [411.37, 213.71], [497.55, 213.71], [583.72, 213.71], [669.90, 213.71]]
+    }
+  }
+}
