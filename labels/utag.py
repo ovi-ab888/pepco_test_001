@@ -10,8 +10,10 @@ Logic (Size Tag-er moto):
     * Size gulo data-r cm_size theke (ascending, unique).  '74 cm' -> 74 ; '134/140 cm' -> 134-140
     * Prottek size = 1 ta panel = Pad-er 1 ta slot  (upor-er row bam theke dan, tarpor niche-r row)
     * Panel-er file name = size key:  74 -> 74.pdf ,  134-140 -> 134_140.pdf (ba 134-140.pdf)
-    * Size range = prothom-shesh size (74-98, 134-170).  Prottek panel-er DUI pashe:
-        niche : shoja         |  upor : 180 deg ulta   (Poppins Medium 7.1 pt, K100, center)
+    * Panel-er DUI pashe size range (niche : shoja | upor : 180 deg ulta; Poppins Medium 7.1 pt, K100, center):
+        Single (74, 80 ... 98 / 134 ... 170) : shob panel-e prothom-shesh size  -> "134-170"
+        Double (134/140, 146/152 ... 170)    : nijer panel bade baki panel-er size, pashapashi
+                                               (134-140 panel-e: "146-152  158-164  170")  — Size Tag-er logic
     * Ek Style+Colour = ek Pad page.  8 tar beshi size hole porer Pad page.
     * Header (Order ID, Item, Style code, Colour, Designer ...) -> config/pad_header_mapping.json
 """
@@ -49,6 +51,8 @@ RANGE = {
     "font_size": 7.1,
     "top_baseline": 5.2,       # slot.y0 + eta   (180 deg)
     "bottom_baseline": 6.29,   # slot.y1 - eta   (shoja)
+    "gap": 10.0,               # Double-e label-er majhe fak (pt) — beshi hole auto kombe
+    "max_width": 120.0,        # panel-er bhetore max choura (pt)
 }
 
 
@@ -123,15 +127,40 @@ def _range_text(keys: list) -> str:
     return lo if lo == hi else f"{lo}-{hi}"
 
 
-def _draw_range(page, slot: fitz.Rect, text: str):
+def _row_positions(widths: list, cx: float, gap: float) -> list:
+    """Label-gulo pashapashi, pura group center-e -> left x list."""
+    x = cx - (sum(widths) + gap * (len(widths) - 1)) / 2
+    out = []
+    for w in widths:
+        out.append(x)
+        x += w + gap
+    return out
+
+
+def _draw_range(page, slot: fitz.Rect, labels: list):
+    """labels : ['134-170']  ba (Double) ['146-152', '158-164', '170'].
+    Niche shoja, upor 180 deg ulta (ulta-te-o pora-r order thik thake)."""
     fn, ff = _st._font(RANGE["font"])
     size = RANGE["font_size"]
-    w = _st._text_w(text, size, fn, ff)
+    gap = RANGE.get("gap", 10.0)
+    max_w = RANGE.get("max_width", 120.0)
+    widths = [_st._text_w(t, size, fn, ff) for t in labels]
+    total = sum(widths) + gap * (len(labels) - 1)
+    if total > max_w and len(labels) > 1:                      # beshi lomba -> gap kombe, tarpor font
+        gap = max(4.0, (max_w - sum(widths)) / (len(labels) - 1))
+        total = sum(widths) + gap * (len(labels) - 1)
+        if total > max_w:
+            size *= max_w / total
+            widths = [_st._text_w(t, size, fn, ff) for t in labels]
+            gap = 4.0
     cx = (slot.x0 + slot.x1) / 2
-    page.insert_text((cx - w / 2, slot.y1 - RANGE["bottom_baseline"]), text,
-                     fontsize=size, color=K100, fontname=fn, fontfile=ff)
-    page.insert_text((cx + w / 2, slot.y0 + RANGE["top_baseline"]), text,
-                     fontsize=size, color=K100, fontname=fn, fontfile=ff, rotate=180)
+    ybot = slot.y1 - RANGE["bottom_baseline"]
+    ytop = slot.y0 + RANGE["top_baseline"]
+    for t, w, x in zip(labels, widths, _row_positions(widths, cx, gap)):
+        page.insert_text((x, ybot), t, fontsize=size, color=K100, fontname=fn, fontfile=ff)
+        # upor : poto 180 deg ghurle bam-dan ulte jay -> mirror kore, origin = dan prante
+        page.insert_text((2 * cx - x, ytop), t, fontsize=size, color=K100,
+                         fontname=fn, fontfile=ff, rotate=180)
 
 
 # --------------------------------------------------------------------------
@@ -147,7 +176,6 @@ def _build_group(group: list, field_config: list) -> bytes:
     if missing:
         raise UtagError(f"Size template missing: {', '.join(missing)}. Please contact Mr. Ovi.")
 
-    rng = _range_text(keys)
     header = _header_row(group[0])
 
     merged = fitz.open()
@@ -160,7 +188,7 @@ def _build_group(group: list, field_config: list) -> bytes:
             src = fitz.open(files[key])
             page.show_pdf_page(slot, src, 0)
             src.close()
-            _draw_range(page, slot, rng)
+            _draw_range(page, slot, _st._under_labels(keys, key))
         merged.insert_pdf(pad)
         pad.close()
     out = merged.tobytes()
