@@ -51,6 +51,33 @@
   ],
   "header": [
     {
+      "type": "header_stack",
+      "enabled": true,
+      "labels": [
+        "ORDER ID",
+        "ITEM",
+        "STYLE CODE",
+        "COLOR"
+      ],
+      "fields": [
+        "Order_ID",
+        "Style",
+        "Supplier_product_code",
+        "Colour"
+      ],
+      "wrap_field": "Order_ID",
+      "follow": [
+        "Sizes",
+        "Size"
+      ],
+      "label_x": 31.8,
+      "colon_x": 89.1,
+      "label_font": "tahoma",
+      "label_font_size": 9,
+      "line_gap": 15,
+      "max_width": 285
+    },
+    {
       "name": "Order_ID",
       "type": "text",
       "x": 97,
