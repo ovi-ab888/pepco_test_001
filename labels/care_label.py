@@ -36,10 +36,9 @@ Text rules
     * Back panels stop 5 mm above the pink dash line.
 
 Pad template choice (per group of sizes with identical Composition_Care):
-      1-5 sizes -> Care_Label_Pad_1.pdf    (5 Front side 1 + Back side 1)
-      6 sizes   -> Care_Label_Pad_2_1.pdf  (6 Front side 1 + Back side 1)
-      7 sizes   -> Care_Label_Pad_3.pdf    (7 Front side 1 + Back side 1)
-      > 7 sizes -> split into several Pad pages
+      1-6 sizes -> Care_Label_Pad_1.pdf    (regular: 6 Front side 1 + Back side 1, 3 rows)
+      Composition_Care too long for Pad 1 -> Care_Label_Pad_2.pdf (overflow: same 7 columns, 4 rows)
+      > 6 sizes -> split into several Pad pages
 Back side 1 always sits right after the last size (4 sizes -> Back side 1 in
 column 5, column 6 stays empty).
 
@@ -55,8 +54,8 @@ Repo structure needed:
     fonts/PEPCO_Ovi.ttf     fonts/Tahoma.ttf
     templates/Care label/   1st_label_front_side.pdf, 1st_label_Back_side.pdf,
                             Front_Side_1.pdf, Back_Side_1.pdf,
-                            Care_Label_Pad_1.pdf, Care_Label_Pad_2_1.pdf,
-                            Care_Label_Pad_3.pdf, customer_pepco_eu.pdf
+                            Care_Label_Pad_1.pdf, Care_Label_Pad_2.pdf,
+                            customer_pepco_eu.pdf
     (template file names are matched ignoring case, spaces and underscores)
 """
 
@@ -672,7 +671,7 @@ def pick_pad_for_group(n_units: int, mapping: dict) -> dict:
 
 def pick_overflow_pad(n_units: int, mapping: dict, current: dict):
     """Bigger Pad (more rows) to retry with when the text does not fit `current`.
-    Marked "overflow_only": true in the mapping (Pad 4). None if there is none."""
+    Marked "overflow_only": true in the mapping (Pad 2). None if there is none."""
     for pad in sorted(mapping["pads"], key=lambda p: p["max_units"]):
         if pad.get("overflow_only") and n_units <= pad["max_units"] and pad is not current:
             return pad
@@ -694,7 +693,7 @@ def generate_pad_for_group(group_rows: list, mapping: dict = None, fonts: _Fonts
         big = pick_overflow_pad(len(group_rows), mapping, pad_cfg)
         if big is None:
             raise
-        return _build_pad(group_rows, mapping, fonts, big)   # Pad 4: raises again if still too long
+        return _build_pad(group_rows, mapping, fonts, big)   # Pad 2: raises again if still too long
 
 
 def _build_pad(group_rows: list, mapping: dict, fonts: _Fonts, pad_cfg: dict) -> bytes:
