@@ -7,7 +7,7 @@
   "pads": [
     {
       "template": "carelabelpad1",
-      "max_units": 6,
+      "max_units": 7,
       "columns": 7,
       "rows": 3,
       "origin": [
@@ -21,7 +21,7 @@
     },
     {
       "template": "carelabelpad2",
-      "max_units": 6,
+      "max_units": 7,
       "columns": 7,
       "rows": 4,
       "overflow_only": true,
@@ -35,7 +35,7 @@
       ]
     }
   ],
-  "_pads_comment": "2 Pads only (7 columns each). Pad 1 (Care_Label_Pad_1.pdf, 3 rows) = regular. Pad 2 (Care_Label_Pad_2.pdf, 4 rows = Pad 1 + one more row) = overflow_only, used automatically ONLY when Composition_Care does not fit Pad 1. Row 1 = Front side 1 slots (one per size, max 6) + Back side 1 directly after the last size (columns = max_units + 1). More than 6 sizes -> another Pad page.",
+  "_pads_comment": "2 Pads only (7 columns each). Pad 1 (Care_Label_Pad_1.pdf, 3 rows = 21 cells) = regular. Pad 2 (Care_Label_Pad_2.pdf, 4 rows = 28 cells) = overflow_only, used automatically ONLY when Composition_Care does not fit Pad 1. Labels sit CONTINUOUSLY in reading order (left->right, top->bottom): first N cells = Front side 1 (one per size, max 7), then Back side 1, Front side 2, Back side 2 ... in the next free cells with no gaps. More than 7 sizes -> another Pad page.",
   "templates": {
     "front1": "1stlabelfrontside",
     "back1": "1stlabelbackside",
