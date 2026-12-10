@@ -7,12 +7,12 @@
   "pads": [
     {
       "template": "carelabelpad1",
-      "max_units": 5,
-      "columns": 6,
-      "rows": 4,
+      "max_units": 6,
+      "columns": 7,
+      "rows": 3,
       "origin": [
-        82.8,
-        142.5
+        68.97,
+        159.82
       ],
       "pitch": [
         96.4,
@@ -20,42 +20,14 @@
       ]
     },
     {
-      "template": "carelabelpad21",
+      "template": "carelabelpad2",
       "max_units": 6,
       "columns": 7,
       "rows": 4,
-      "origin": [
-        82.8,
-        142.5
-      ],
-      "pitch": [
-        96.4,
-        201.3
-      ]
-    },
-    {
-      "template": "carelabelpad3",
-      "max_units": 7,
-      "columns": 8,
-      "rows": 4,
-      "origin": [
-        82.8,
-        142.5
-      ],
-      "pitch": [
-        96.4,
-        201.3
-      ]
-    },
-    {
-      "template": "carelabelpad4",
-      "max_units": 7,
-      "columns": 8,
-      "rows": 4,
       "overflow_only": true,
       "origin": [
-        82.8,
-        142.5
+        68.97,
+        159.82
       ],
       "pitch": [
         96.4,
@@ -63,7 +35,7 @@
       ]
     }
   ],
-  "_pads_comment": "Row 1 of a Pad = the Front side 1 slots (one per size) + Back side 1 directly after the last size (empty cells after it stay empty). Pad 1: 1-5 sizes, Pad 2_1: 6 sizes, Pad 3: 7 sizes (columns = max_units + 1). More sizes -> another Pad page. Pad 4 (overflow_only) = Pad 3 + one more row; used automatically ONLY when the text does not fit Pad 1/2_1/3 (1-7 sizes).",
+  "_pads_comment": "2 Pads only (7 columns each). Pad 1 (Care_Label_Pad_1.pdf, 3 rows) = regular. Pad 2 (Care_Label_Pad_2.pdf, 4 rows = Pad 1 + one more row) = overflow_only, used automatically ONLY when Composition_Care does not fit Pad 1. Row 1 = Front side 1 slots (one per size, max 6) + Back side 1 directly after the last size (columns = max_units + 1). More than 6 sizes -> another Pad page.",
   "templates": {
     "front1": "1stlabelfrontside",
     "back1": "1stlabelbackside",
