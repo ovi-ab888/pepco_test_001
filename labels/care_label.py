@@ -3,13 +3,13 @@ care_label.py  (AW27)
 =====================
 PEPCO Care Label - Pad generator, AW27 design (30 x 60 mm panels).
 
-One Pad page =
-    Row 1 :  N x "Front side 1"  (one per size: cm_size, |PEPCO|, EAN, SKU,
+One Pad page (labels sit CONTINUOUSLY, cell after cell, left -> right, top -> bottom) =
+    First N cells :  N x "Front side 1"  (one per size: cm_size, |PEPCO|, EAN, SKU,
              washing pictogram + the FIXED red "KEEP AWAY FROM FIRE" text that
              is already printed in the template)   +   ONE "Back side 1"
              (fixed red fire text continues in the template, then the
              Composition_Care text STARTS here)
-    Row 2.. :  Front side 2, Back side 2, Front side 3, Back side 3, ...
+    Next cells :  Front side 2, Back side 2, Front side 3, Back side 3, ... (no gaps, no new row needed)
                (Composition_Care is poured line by line into these panels)
 
 How many panels are used depends only on the length of Composition_Care.
@@ -36,11 +36,12 @@ Text rules
     * Back panels stop 5 mm above the pink dash line.
 
 Pad template choice (per group of sizes with identical Composition_Care):
-      1-6 sizes -> Care_Label_Pad_1.pdf    (regular: 6 Front side 1 + Back side 1, 3 rows)
-      Composition_Care too long for Pad 1 -> Care_Label_Pad_2.pdf (overflow: same 7 columns, 4 rows)
-      > 6 sizes -> split into several Pad pages
-Back side 1 always sits right after the last size (4 sizes -> Back side 1 in
-column 5, column 6 stays empty).
+      1-7 sizes -> Care_Label_Pad_1.pdf    (regular: 7 columns x 3 rows = 21 cells)
+      Composition_Care too long for Pad 1 -> Care_Label_Pad_2.pdf (overflow: 7 columns x 4 rows = 28 cells)
+      > 7 sizes -> split into several Pad pages
+Back side 1 always sits in the cell right after the last size and the next labels
+follow cell by cell (4 sizes -> F F F F | Back 1 | Front 2 | Back 2, then row 2 goes on
+with Front 3 ...). 7 sizes -> Back side 1 is the first cell of row 2.
 
 Data columns used (from the editable table / CSV):
     cm_size, barcode, SKU, washing_code, Composition_Care     <- label content
@@ -257,38 +258,40 @@ def split_composition(text: str, comp: dict):
 # --------------------------------------------------------------------------
 # panels of one Pad
 # --------------------------------------------------------------------------
+def _cell_rect(pad_cfg: dict, mapping: dict, k: int) -> list:
+    """Rect of the k-th cell of the Pad grid (0-based), reading order: left -> right, top -> bottom."""
+    pw, ph = mapping["panel_size"]
+    ox, oy = pad_cfg["origin"]
+    px, py = pad_cfg["pitch"]
+    r, c = divmod(k, pad_cfg["columns"])
+    return [ox + c * px, oy + r * py, ox + c * px + pw, oy + r * py + ph]
+
+
 def build_text_panels(pad_cfg: dict, mapping: dict, n_units: int) -> list:
     """
     The text panels of a Pad in reading order:
         Back side 1, Front side 2, Back side 2, Front side 3, ...
+    Labels sit CONTINUOUSLY (no row rules): cell 1..n_units = Front side 1 (one per size),
+    the very next cell = Back side 1, then Front side 2, Back side 2, ... each in the
+    next free cell, left -> right, wrapping to the next row. No empty cells in between.
+    e.g. 4 sizes, 7 columns: row 1 = F1 F1 F1 F1 | Back 1 | Front 2 | Back 2 ; row 2 = Front 3 | Back 3 ...
     Each: {name, kind('front'|'back'), number, rect, first_baseline, last_baseline}
-    Back side 1 sits DIRECTLY AFTER the last used Front side 1 slot (column n_units),
-    e.g. 4 sizes -> columns 1-4 = Front side 1, column 5 = Back side 1, column 6 stays
-    empty. Rows 2.. are full rows (Front side 2, Back side 2, ...).
     """
     comp = mapping["composition"]
-    pw, ph = mapping["panel_size"]
-    ox, oy = pad_cfg["origin"]
-    px, py = pad_cfg["pitch"]
-    cols, rows = pad_cfg["columns"], pad_cfg["rows"]
-
-    cells = [(0, min(n_units, cols - 1))]         # Back side 1 right after the last size
-    for r in range(1, rows):
-        for c in range(cols):
-            cells.append((r, c))
+    total = pad_cfg["columns"] * pad_cfg["rows"]
 
     panels = []
-    for k, (r, c) in enumerate(cells):
-        rect = [ox + c * px, oy + r * py, ox + c * px + pw, oy + r * py + ph]
-        if k % 2 == 0:                            # back panels: k = 0, 2, 4 ...
-            n = k // 2 + 1
+    for j, k in enumerate(range(n_units, total)):   # j = 0 -> Back side 1
+        rect = _cell_rect(pad_cfg, mapping, k)
+        if j % 2 == 0:                              # back panels: j = 0, 2, 4 ...
+            n = j // 2 + 1
             panels.append({
                 "name": f"back{n}", "kind": "back", "number": n, "rect": rect,
                 "first_baseline": comp["back1_first_baseline"] if n == 1 else comp["back_first_baseline"],
                 "last_baseline": comp["back_last_baseline"],
             })
-        else:                                     # front panels: k = 1, 3, 5 ...
-            n = (k + 1) // 2 + 1
+        else:                                       # front panels: j = 1, 3, 5 ...
+            n = (j + 1) // 2 + 1
             panels.append({
                 "name": f"front{n}", "kind": "front", "number": n, "rect": rect,
                 "first_baseline": comp["front_first_baseline"],
@@ -307,12 +310,10 @@ def _rows_that_fit(page, pad_cfg: dict, mapping: dict) -> int:
     return rows
 
 
-def front1_rects(pad_cfg: dict, mapping: dict) -> list:
-    """Rects of the Front side 1 slots (row 1, left to right)."""
-    pw, ph = mapping["panel_size"]
-    ox, oy = pad_cfg["origin"]
-    px, _ = pad_cfg["pitch"]
-    return [[ox + c * px, oy, ox + c * px + pw, oy + ph] for c in range(pad_cfg["max_units"])]
+def front1_rects(pad_cfg: dict, mapping: dict, n_units: int = None) -> list:
+    """Rects of the Front side 1 slots = the first n_units cells of the Pad (reading order)."""
+    n = pad_cfg["max_units"] if n_units is None else n_units
+    return [_cell_rect(pad_cfg, mapping, k) for k in range(n)]
 
 
 # --------------------------------------------------------------------------
@@ -721,7 +722,7 @@ def _build_pad(group_rows: list, mapping: dict, fonts: _Fonts, pad_cfg: dict) ->
 
     tpl = mapping["templates"]
     # ---- Front side 1 slots (one per size) + caption over the last slot ----
-    slot_rects = front1_rects(pad_cfg, mapping)
+    slot_rects = front1_rects(pad_cfg, mapping, len(group_rows))
     front1_tpl = _find_template(tpl["front1"])
     for rect_coords, row in zip(slot_rects, group_rows):
         rect = fitz.Rect(rect_coords)
