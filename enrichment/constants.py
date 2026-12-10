@@ -60,7 +60,7 @@ CAD_TYPE_MAPPING = {
             "TO AVOID PERMANENT COLOUR TRANSFER , AVOID CONTACT WITH LIGHT COLOURED FABRICS AND UPHOLSTERY",
         ],
     },
-    "Placement Print Garments": {
+    "Placement Print and Embroidery Garments": {
         "washing": "9",
         "care": [
             "Wash before use",
@@ -71,7 +71,7 @@ CAD_TYPE_MAPPING = {
         ],
     },
     "AOP Garments": {
-        "washing": "7",
+        "washing": "9",
         "care": [
             "Wash before use",
             "WASH SEPARATELY WITH SIMILAR COLOURS",
@@ -80,7 +80,7 @@ CAD_TYPE_MAPPING = {
         ],
     },
     "AOP Placement Print Garments": {
-        "washing": "7",
+        "washing": "4",
         "care": [
             "Wash before use",
             "WASH SEPARATELY WITH SIMILAR COLOURS",
