@@ -88,6 +88,17 @@ CAD_TYPE_MAPPING = {
             "Do not iron on print and applications",
             "Appearance of fabric improves after ironing",
         ],
+
+        },
+    "Glitter, Sequins, Beads, Pearls, Decorative Garments": {
+        "washing": "2",
+        "care": [
+            "Wash before use",
+            "WASH SEPARATELY WITH SIMILAR COLOURS",
+            "Wash and iron inside-out",
+            "Do not iron on print and applications",
+            "Appearance of fabric improves after ironing",
+        ],
     },
     "Muslin Garments": {
         "washing": "16",
