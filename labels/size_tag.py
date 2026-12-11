@@ -47,6 +47,17 @@ from collections import OrderedDict
 
 import fitz  # PyMuPDF
 
+
+def _compact(doc) -> bytes:
+    """Duplicate object remove + compress + font subset => small PDF."""
+    try:
+        doc.subset_fonts()  # unused glyph bad (fonttools lagbe)
+    except Exception:
+        pass
+    return doc.tobytes(garbage=4, deflate=True, deflate_images=True,
+                       deflate_fonts=True, clean=True)
+
+
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from engine.label_engine import fill_single_label, FONTS, BUILTIN_FONTS, K100
@@ -283,7 +294,7 @@ def _build_front(front_path, box_path, layout, tcfg, pack, item_name, labels, lo
         page.show_pdf_page(fitz.Rect(lx, ly, lx + lw, ly + lh), ldoc, 0)
         ldoc.close()
 
-    out = doc.tobytes()
+    out = _compact(doc)
     doc.close()
     return out
 
@@ -516,7 +527,7 @@ def _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo) -> byte
         _put_centered(page, tcfg["label_centers"][col], tcfg["label_baseline_y"][row],
                       text, lab["font_size"], lab["font"])
 
-    out = base.tobytes()
+    out = _compact(base)
     base.close()
 
     # 5) Back text: product_name + washing_code (exact back slot-e)
@@ -611,6 +622,6 @@ def generate_batch(rows: list, variant: str = "Regular", department: str = None)
         sheet = fitz.open("pdf", _build_sheet(group, layout, tcfg, dept, pack, front_pat, needs_logo))
         merged.insert_pdf(sheet)
         sheet.close()
-    out = merged.tobytes()
+    out = _compact(merged)
     merged.close()
     return out
