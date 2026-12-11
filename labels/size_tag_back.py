@@ -198,7 +198,7 @@ def fill_back(pdf_bytes, row, config_path=CONFIG_PATH, panel=None):
                      color=color, fontname=fontname,
                      align=wc.get("align", "center"), fontfile=fontfile)
 
-    out = doc.tobytes()
+    out = doc.tobytes(garbage=4, deflate=True, deflate_fonts=True, clean=True)
     doc.close()
     return out
 
