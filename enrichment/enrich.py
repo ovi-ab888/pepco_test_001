@@ -43,7 +43,7 @@ FINAL_COLS = [
 ]
 
 # DC Code dropdown options (notun option lagle ekhane add korun)
-DC_CODES = ["DC06", "DC15", "DC18", "DC21", "DC27", "DC30"]
+DC_CODES = ["DC06", "DC15", "DC18", "DC21", "DC27", "DC30", "DC33"]
 DC_ALL = "DCALL"          # checkbox-er naam (UI te)
 DC_ALL_TEXT = "DC/ALL"    # label/data te ja print hobe
 
