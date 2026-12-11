@@ -122,7 +122,7 @@
       "label_font": "tahoma",
       "label_font_size": 8,
       "line_gap": 11.7,
-      "ids_per_line": 6
+      "ids_per_line": 7
     },
     {
       "name": "Order_ID",
