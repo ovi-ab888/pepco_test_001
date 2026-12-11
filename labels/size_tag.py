@@ -49,11 +49,8 @@ import fitz  # PyMuPDF
 
 
 def _compact(doc) -> bytes:
-    """Duplicate object remove + compress + font subset => small PDF."""
-    try:
-        doc.subset_fonts()  # unused glyph bad (fonttools lagbe)
-    except Exception:
-        pass
+    """Duplicate object remove + compress. Font subset NOY (Illustrator-e font
+    missing hoy), tai full font name thake."""
     return doc.tobytes(garbage=4, deflate=True, deflate_images=True,
                        deflate_fonts=True, clean=True)
 
